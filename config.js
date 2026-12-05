@@ -19,7 +19,36 @@ export const DEFAULT_SKIP_PENALTY = 2;
 
 export const DEFAULT_GENERAL_SCORING = "drop_worst";
 
+export const DEFAULT_DAILY_POINTS_MODE = "normalized_100";
+
 export const DEFAULT_AUTO_REVEAL_TIME = ""; // "" = solo manuale, oppure "HH:MM" (es. "13:30")
+
+export const DAILY_POINTS_OPTIONS = [
+  {
+    value: "normalized_100",
+    shortLabel: "Normalizzata 10–100",
+    title: "Normalizzata 10–100",
+    sub: "Consigliata: 1° sempre 100 pt, ultimo sempre 10 pt (indipendente da quanti giocano)."
+  },
+  {
+    value: "normalized_podium",
+    shortLabel: "10–100 + Bonus Podio",
+    title: "10–100 + Bonus Podio",
+    sub: "Equa come la 10–100, ma stacca di più chi sale sul podio (1° = 100, extra al 1°/2°/3°)."
+  },
+  {
+    value: "f1",
+    shortLabel: "Formula 1 (25–18–15…)",
+    title: "Stile Formula 1",
+    sub: "Scala fissa: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 pt (premia molto le vittorie)."
+  },
+  {
+    value: "borda",
+    shortLabel: "Classica (N − Pos + 1)",
+    title: "Classica (N − Posizione + 1)",
+    sub: "Formula originale: vincere con tanti colleghi assegna più punti."
+  }
+];
 
 export const GENERAL_SCORING_OPTIONS = [
   {
@@ -83,9 +112,10 @@ export function sortColleaguesBySurname(list) {
 
 export function createDefaultSettings() {
   return {
-    version: 1,
+    version: 2,
     skipPenalty: DEFAULT_SKIP_PENALTY,
     generalScoringMode: DEFAULT_GENERAL_SCORING,
+    dailyPointsMode: DEFAULT_DAILY_POINTS_MODE,
     autoRevealTime: DEFAULT_AUTO_REVEAL_TIME,
     games: DEFAULT_GAMES.map((g) => ({ ...g })),
     colleagues: sortColleaguesBySurname(DEFAULT_COLLEAGUES.map((c) => ({ ...c })))

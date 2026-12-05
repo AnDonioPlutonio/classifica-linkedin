@@ -1,4 +1,11 @@
-import { DEFAULT_SKIP_PENALTY, DEFAULT_GENERAL_SCORING, DEFAULT_AUTO_REVEAL_TIME } from "./config.js";
+import {
+  DEFAULT_SKIP_PENALTY,
+  DEFAULT_GENERAL_SCORING,
+  DEFAULT_DAILY_POINTS_MODE,
+  DEFAULT_AUTO_REVEAL_TIME
+} from "./config.js";
+
+const F1_POINTS_TABLE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 
 export function sanitizeSkipPenalty(val) {
   const n = Number(val);
@@ -9,6 +16,37 @@ export function sanitizeGeneralScoringMode(val) {
   return ["drop_worst", "average_threshold", "sum"].includes(val)
     ? val
     : DEFAULT_GENERAL_SCORING;
+}
+
+export function sanitizeDailyPointsMode(val) {
+  return ["normalized_100", "normalized_podium", "f1", "borda"].includes(val)
+    ? val
+    : DEFAULT_DAILY_POINTS_MODE;
+}
+
+export function computeDailyPoints(position, totalParticipants, dailyPointsMode = DEFAULT_DAILY_POINTS_MODE) {
+  const mode = sanitizeDailyPointsMode(dailyPointsMode);
+  const n = Math.max(1, Number(totalParticipants) || 1);
+  const pos = Math.max(1, Number(position) || 1);
+
+  if (mode === "borda") {
+    return Math.max(1, n - pos + 1);
+  }
+  if (mode === "f1") {
+    return pos <= F1_POINTS_TABLE.length ? F1_POINTS_TABLE[pos - 1] : 1;
+  }
+  if (mode === "normalized_podium") {
+    if (n === 1) return 100;
+    const base = 10 + 80 * ((n - pos) / (n - 1));
+    let bonus = 0;
+    if (pos === 1) bonus = 10;
+    else if (pos === 2 && pos < n) bonus = 5;
+    else if (pos === 3 && pos < n) bonus = 2;
+    return Math.max(10, Math.min(100, Math.round(base + bonus)));
+  }
+  // Default: "normalized_100"
+  if (n === 1) return 100;
+  return Math.max(10, Math.round(10 + 90 * ((n - pos) / (n - 1))));
 }
 
 export function sanitizeAutoRevealTime(val) {
@@ -202,9 +240,11 @@ export function computeDayLeaderboard({
   colleagues = [],
   games = [],
   submissions = {},
-  skipPenalty = DEFAULT_SKIP_PENALTY
+  skipPenalty = DEFAULT_SKIP_PENALTY,
+  dailyPointsMode = DEFAULT_DAILY_POINTS_MODE
 }) {
   const skipPenaltyExtra = sanitizeSkipPenalty(skipPenalty);
+  const pointsMode = sanitizeDailyPointsMode(dailyPointsMode);
   const dayGames = resolveDayGames(games, submissions);
   const colleagueById = new Map(colleagues.map((c) => [c.id, c]));
 
@@ -364,7 +404,7 @@ export function computeDayLeaderboard({
         row.position = idx + 1;
       }
     }
-    row.points = Math.max(1, activeRows.length - row.position + 1);
+    row.points = computeDailyPoints(row.position, activeRows.length, pointsMode);
   });
 
   // Delivery statuses (useful for No Spoiler mode & inactive notes)
@@ -431,9 +471,11 @@ export function computeCumulativeStandings({
   filterPeriod = "all",
   monthKey = null,
   scoringMode = DEFAULT_GENERAL_SCORING,
+  dailyPointsMode = DEFAULT_DAILY_POINTS_MODE,
   excludeDateISO = null
 }) {
   const mode = sanitizeGeneralScoringMode(scoringMode);
+  const pointsMode = sanitizeDailyPointsMode(dailyPointsMode);
   const today = new Date();
   const allDates = Object.keys(daysByDate).sort((a, b) => b.localeCompare(a));
 
@@ -450,7 +492,8 @@ export function computeCumulativeStandings({
       colleagues,
       games,
       submissions: dayDoc.submissions,
-      skipPenalty
+      skipPenalty,
+      dailyPointsMode: pointsMode
     });
 
     if (lb.activeRows.length === 0) return;
@@ -560,6 +603,7 @@ export function computeCumulativeStandings({
     unqualified,
     meta: {
       mode,
+      dailyPointsMode: pointsMode,
       totalDays,
       countedDays,
       dropsAllowed,
@@ -577,6 +621,7 @@ export function computeMonthlyHallOfFame({
   games = [],
   skipPenalty = DEFAULT_SKIP_PENALTY,
   scoringMode = DEFAULT_GENERAL_SCORING,
+  dailyPointsMode = DEFAULT_DAILY_POINTS_MODE,
   excludeDateISO = null
 }) {
   const currentMonth = getCurrentMonthKey();
@@ -592,6 +637,7 @@ export function computeMonthlyHallOfFame({
         filterPeriod: "month",
         monthKey: mKey,
         scoringMode,
+        dailyPointsMode,
         excludeDateISO
       });
       if (res.includedDays.length === 0 || res.standings.length === 0) return null;

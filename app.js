@@ -20,6 +20,7 @@ import {
   THEME_STORAGE_KEY,
   SKIP_PENALTY_OPTIONS,
   GENERAL_SCORING_OPTIONS,
+  DAILY_POINTS_OPTIONS,
   sortColleaguesBySurname,
   createDefaultSettings
 } from "./config.js";
@@ -27,6 +28,7 @@ import {
 import {
   sanitizeSkipPenalty,
   sanitizeGeneralScoringMode,
+  sanitizeDailyPointsMode,
   sanitizeAutoRevealTime,
   isTimeAtOrAfter,
   getCurrentMonthKey,
@@ -346,6 +348,7 @@ function sanitizeSettingsData(raw) {
     version: 2,
     skipPenalty: sanitizeSkipPenalty(raw.skipPenalty),
     generalScoringMode: sanitizeGeneralScoringMode(raw.generalScoringMode),
+    dailyPointsMode: sanitizeDailyPointsMode(raw.dailyPointsMode),
     autoRevealTime: sanitizeAutoRevealTime(raw.autoRevealTime),
     games,
     colleagues
@@ -1490,7 +1493,8 @@ function buildDailyLeaderboardHtml() {
     colleagues: settings.colleagues,
     games: settings.games,
     submissions,
-    skipPenalty: settings.skipPenalty
+    skipPenalty: settings.skipPenalty,
+    dailyPointsMode: settings.dailyPointsMode
   });
 
   // NO SPOILER MODE (active by default for Today until revealed locally, by Admin, or by auto-reveal time)
@@ -1905,6 +1909,7 @@ function buildGeneralLeaderboardHtml() {
     filterPeriod: generalFilter,
     monthKey: selectedMonthKey,
     scoringMode: activeMode,
+    dailyPointsMode: settings.dailyPointsMode,
     excludeDateISO: excludeToday ? todayISO : null
   });
 
@@ -1914,6 +1919,7 @@ function buildGeneralLeaderboardHtml() {
     games: settings.games,
     skipPenalty: settings.skipPenalty,
     scoringMode: activeMode,
+    dailyPointsMode: settings.dailyPointsMode,
     excludeDateISO: excludeToday ? todayISO : null
   });
 
@@ -2064,15 +2070,20 @@ function buildGeneralLeaderboardHtml() {
     `
     : "";
 
+  const dailyScaleOpt = DAILY_POINTS_OPTIONS.find(
+    (o) => o.value === sanitizeDailyPointsMode(settings.dailyPointsMode)
+  );
+  const dailyScaleName = dailyScaleOpt ? dailyScaleOpt.shortLabel : "Normalizzata 10–100";
+
   let formulaNoteHtml = "";
   if (activeMode === "drop_worst") {
     formulaNoteHtml = meta.dropsAllowed > 0
-      ? `ℹ️ <strong>Sistema Scarti (80%)</strong>: contano i migliori <strong>${meta.countedDays} giorni su ${meta.totalDays}</strong> (fino a <strong>${meta.dropsAllowed}</strong> ${meta.dropsAllowed === 1 ? "assenza o giornata storta scartata" : "assenze o giornate storte scartate"} gratis). Tocca un collega per le sue statistiche.`
-      : `ℹ️ <strong>Sistema Scarti (80%)</strong>: con ${meta.totalDays} ${meta.totalDays === 1 ? "giornata" : "giornate"} valgono tutti i giorni; lo scarto si attiva dalla 3ª giornata. Tocca un collega per le sue statistiche.`;
+      ? `ℹ️ <strong>Sistema Scarti (80%)</strong>: contano i migliori <strong>${meta.countedDays} giorni su ${meta.totalDays}</strong> (fino a <strong>${meta.dropsAllowed}</strong> ${meta.dropsAllowed === 1 ? "assenza o giornata storta scartata" : "assenze o giornate storte scartate"} gratis). Punti di giornata: <strong>${escapeHtml(dailyScaleName)}</strong>. Tocca un collega per le statistiche.`
+      : `ℹ️ <strong>Sistema Scarti (80%)</strong>: con ${meta.totalDays} ${meta.totalDays === 1 ? "giornata" : "giornate"} valgono tutti i giorni; lo scarto si attiva dalla 3ª giornata. Punti di giornata: <strong>${escapeHtml(dailyScaleName)}</strong>.`;
   } else if (activeMode === "average_threshold") {
-    formulaNoteHtml = `ℹ️ <strong>Media Punti (soglia 60%)</strong>: media punti per giornata giocata. Servono almeno <strong>${meta.minDaysRequired} presenze su ${meta.totalDays}</strong> per entrare in classifica. Tocca un collega per le sue statistiche.`;
+    formulaNoteHtml = `ℹ️ <strong>Media Punti (soglia 60%)</strong>: media punti per giornata giocata (scala: <strong>${escapeHtml(dailyScaleName)}</strong>). Servono almeno <strong>${meta.minDaysRequired} presenze su ${meta.totalDays}</strong> per entrare in classifica.`;
   } else {
-    formulaNoteHtml = `ℹ️ <strong>Somma Classica</strong>: somma tutti i punti giornalieri (Partecipanti − Posizione + 1). Tocca un collega per vedere le sue statistiche.`;
+    formulaNoteHtml = `ℹ️ <strong>Somma Classica</strong>: somma tutti i punti giornalieri (scala: <strong>${escapeHtml(dailyScaleName)}</strong>). Tocca un collega per le statistiche.`;
   }
 
   return `
@@ -2109,6 +2120,7 @@ function openPlayerStatsModal(playerId) {
     filterPeriod: generalFilter,
     monthKey: selectedMonthKey,
     scoringMode: activeMode,
+    dailyPointsMode: settings.dailyPointsMode,
     excludeDateISO: excludeToday ? todayISO : null
   });
 
@@ -2287,6 +2299,7 @@ function bindGeneralLeaderboardEvents() {
       filterPeriod: generalFilter,
       monthKey: selectedMonthKey,
       scoringMode: activeMode,
+      dailyPointsMode: settings.dailyPointsMode,
       excludeDateISO: excludeToday ? todayISO : null
     });
     const periodTitle =
@@ -2992,6 +3005,20 @@ function buildAdminRulesHtml() {
     `;
   }).join("");
 
+  const activeDailyPointsMode = sanitizeDailyPointsMode(settings.dailyPointsMode);
+  const dailyPointsCardsHtml = DAILY_POINTS_OPTIONS.map((opt) => {
+    const selected = activeDailyPointsMode === opt.value;
+    return `
+      <button type="button" class="penalty-card ${selected ? "active" : ""}" data-set-daily-points="${opt.value}" aria-pressed="${selected}">
+        <div>
+          <div style="font-weight:800;font-size:0.94rem;">${escapeHtml(opt.title)}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(opt.sub)}</div>
+        </div>
+        <span style="font-weight:800;color:var(--primary);font-size:1.1rem;">${selected ? "✓" : ""}</span>
+      </button>
+    `;
+  }).join("");
+
   const penaltyCardsHtml = SKIP_PENALTY_OPTIONS.map((opt) => {
     const selected = sanitizeSkipPenalty(settings.skipPenalty) === opt.value;
     return `
@@ -3020,6 +3047,14 @@ function buildAdminRulesHtml() {
         Sistema predefinito (★) mostrato a tutti i colleghi nella vista Generale.
       </p>
       <div class="penalty-grid">${scoringCardsHtml}</div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:1rem;font-weight:800;margin-bottom:4px;">Punti assegnati ogni giornata</h3>
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
+        Scegli come convertire la posizione giornaliera in punti lega (si applica subito a tutte le classifiche).
+      </p>
+      <div class="penalty-grid">${dailyPointsCardsHtml}</div>
     </div>
 
     <div class="card">
@@ -3071,6 +3106,17 @@ function bindAdminRulesEvents() {
       if (ok) {
         const opt = GENERAL_SCORING_OPTIONS.find((o) => o.value === mode);
         showToast(`Classifica Generale impostata su: ${opt ? opt.shortLabel : mode}`);
+      }
+    });
+  });
+
+  mainContent.querySelectorAll("[data-set-daily-points]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const mode = sanitizeDailyPointsMode(btn.getAttribute("data-set-daily-points"));
+      const ok = await saveSettingsToFirestore({ ...settings, dailyPointsMode: mode });
+      if (ok) {
+        const opt = DAILY_POINTS_OPTIONS.find((o) => o.value === mode);
+        showToast(`Punti di giornata impostati su: ${opt ? opt.shortLabel : mode}`);
       }
     });
   });

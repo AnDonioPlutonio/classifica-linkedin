@@ -1,4 +1,4 @@
-const CACHE_NAME = "linkedin-games-ufficio-v3";
+const CACHE_NAME = "linkedin-games-ufficio-v4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
