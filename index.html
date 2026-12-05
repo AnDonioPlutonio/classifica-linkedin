@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LinkedIn Games — Classifica Ufficio</title>
+  <meta name="theme-color" content="#0a66c2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LI Games" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("linkedin_office_theme_v1");
+        var theme = saved === "dark" || saved === "light"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Login Screen -->
+  <section id="loginScreen" class="login-screen hidden" aria-label="Accesso utente">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo lg" aria-hidden="true">in</div>
+        <div>
+          <h1>LinkedIn Games</h1>
+          <p>Classifica quotidiana dell'ufficio</p>
+        </div>
+      </div>
+
+      <div id="loginFirestoreAlert"></div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="form-field">
+          <label class="form-label" for="loginColleagueSelect">Chi sei?</label>
+          <select id="loginColleagueSelect" class="form-control" required></select>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="loginPinInput">PIN personale (4 cifre)</label>
+          <div class="pin-input-wrap">
+            <input
+              id="loginPinInput"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="4"
+              class="pin-input"
+              placeholder="••••"
+              autocomplete="one-time-code"
+              required
+            />
+            <button type="button" id="toggleLoginPinBtn" class="pin-eye-btn" aria-label="Mostra o nascondi PIN">👁️</button>
+          </div>
+          <div id="loginError" class="form-error hidden" role="alert"></div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary btn-lg btn-block">
+          Entra
+        </button>
+      </form>
+
+      <div class="login-footer-row">
+        <span id="loginStatusText">Connessione a Firebase...</span>
+        <button type="button" id="loginThemeBtn" class="btn btn-sm btn-ghost" aria-label="Cambia tema">🌙 Tema</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Authenticated App Shell -->
+  <div id="appShell" class="app-shell hidden">
+    <header class="app-header">
+      <div class="app-header-inner">
+        <button type="button" id="profilePinBtn" class="header-user header-user-btn" title="Tocca per cambiare il tuo PIN" aria-label="Profilo e cambio PIN">
+          <div class="brand-logo sm" aria-hidden="true">in</div>
+          <div class="header-user-text">
+            <div class="header-user-name">
+              <span id="headerUserName"></span>
+              <span id="headerAdminBadge" class="admin-badge hidden">Admin</span>
+            </div>
+            <div class="header-sync-row">
+              <span id="syncDot" class="sync-dot"></span>
+              <span id="syncLabel">Live</span>
+              <span class="header-pin-hint">· 🔑 PIN</span>
+            </div>
+          </div>
+        </button>
+
+        <div class="header-actions">
+          <button type="button" id="adminToggleBtn" class="icon-btn hidden" title="Pannello gestione Admin" aria-label="Gestione Admin">
+            <span>⚙️</span>
+          </button>
+          <button type="button" id="themeToggleBtn" class="icon-btn" title="Cambia tema" aria-label="Cambia tema">
+            <span id="themeIcon">🌙</span>
+          </button>
+          <button type="button" id="logoutBtn" class="icon-btn logout-btn" title="Esci o cambia utente">
+            Esci
+          </button>
+        </div>
+      </div>
+
+      <nav id="bottomNav" class="top-tabs-nav" aria-label="Navigazione principale">
+        <div class="top-tabs-nav-inner">
+          <button type="button" class="nav-tab active" data-view="entry" aria-current="page">
+            <span class="nav-tab-icon">⏱️</span>
+            <span>Inserisci tempi</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="leaderboard">
+            <span class="nav-tab-icon">🏆</span>
+            <span>Classifica</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="mainContent" class="main-content">
+      <div class="loading-box">Caricamento dati in corso...</div>
+    </main>
+  </div>
+
+  <!-- Shared Modal -->
+  <div id="appModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="appModalTitle"></h3>
+        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Chiudi">&times;</button>
+      </div>
+      <div id="appModalBody"></div>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
