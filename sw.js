@@ -1,10 +1,11 @@
-const CACHE_NAME = "linkedin-games-ufficio-v4";
+const CACHE_NAME = "linkedin-games-ufficio-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./config.js",
   "./scoring.js",
+  "./icons.js",
   "./app.js",
   "./manifest.json",
   "./icon.svg"
@@ -26,7 +27,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Network-first for same-origin static files so updates appear immediately;
+// Network-first (bypassing stale HTTP max-age cache on GitHub Pages) for same-origin static files;
 // never intercept Firestore/Google APIs.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -35,7 +36,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-cache" })
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();

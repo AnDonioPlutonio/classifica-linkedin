@@ -90,6 +90,46 @@ body {
   display: none !important;
 }
 
+.svg-icon {
+  display: inline-block;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+}
+
+.icon-gold {
+  color: var(--gold);
+}
+
+.icon-silver {
+  color: var(--silver);
+}
+
+.icon-bronze {
+  color: var(--bronze);
+}
+
+.icon-primary {
+  color: var(--primary);
+}
+
+.icon-success {
+  color: var(--success);
+}
+
+.icon-warning {
+  color: var(--warning);
+}
+
+.icon-danger {
+  color: var(--danger);
+}
+
+.inline-icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 /* =========================================================================
    Login Screen
    ========================================================================= */
@@ -746,9 +786,9 @@ body {
   height: 38px;
   border-radius: 11px;
   background: var(--primary-soft);
+  color: var(--primary);
   display: grid;
   place-items: center;
-  font-size: 1.25rem;
   flex-shrink: 0;
 }
 
@@ -1117,9 +1157,29 @@ body {
 }
 
 .podium-medal {
-  font-size: 1.7rem;
-  line-height: 1;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+}
+
+.podium-card.pos-1 .podium-medal {
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.podium-card.pos-2 .podium-medal {
+  background: var(--silver-soft);
+  color: var(--text);
+}
+
+.podium-card.pos-3 .podium-medal {
+  background: var(--bronze-soft);
+  color: var(--bronze);
 }
 
 .podium-info {
@@ -1834,6 +1894,86 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Settings Card Header + Info Help (?) Button */
+.setting-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.setting-card-head h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.info-help-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.info-help-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.info-modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.info-modal-item {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.info-modal-item strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+
+.info-modal-item span {
+  color: var(--text-muted);
+}
+
+.rank-pill-prefix {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.8;
+  margin-right: 3px;
+}
+
+.empty-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  margin-bottom: 10px;
 }
 
 @media (min-width: 520px) {

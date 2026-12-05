@@ -50,6 +50,8 @@ import {
   computePlayerProfileStats
 } from "./scoring.js";
 
+import { icon, gameIcon } from "./icons.js";
+
 // =========================================================================
 // 1. Firebase Initialization
 // =========================================================================
@@ -152,8 +154,12 @@ function loadTheme() {
 function applyTheme(theme) {
   currentTheme = theme;
   document.documentElement.setAttribute("data-theme", theme);
-  if (themeIcon) themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
-  if (loginThemeBtn) loginThemeBtn.textContent = theme === "dark" ? "☀️ Chiaro" : "🌙 Scuro";
+  if (themeIcon) themeIcon.innerHTML = theme === "dark" ? icon("sun", { size: 18 }) : icon("moon", { size: 18 });
+  if (loginThemeBtn) {
+    loginThemeBtn.innerHTML = theme === "dark"
+      ? `${icon("sun", { size: 15 })} Chiaro`
+      : `${icon("moon", { size: 15 })} Scuro`;
+  }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {}
@@ -176,13 +182,15 @@ function setSyncStatus(mode, text) {
   if (syncLabel) syncLabel.textContent = text;
   if (loginStatusText) {
     if (mode === "live") loginStatusText.textContent = "● Connesso a Firestore";
-    else if (mode === "error") loginStatusText.textContent = "⚠️ Errore Firestore";
+    else if (mode === "error") loginStatusText.textContent = "Errore Firestore";
     else loginStatusText.textContent = "Connessione a Firebase...";
   }
 }
 
-function openModal(title, bodyHtml) {
-  appModalTitle.textContent = title;
+function openModal(title, bodyHtml, titleIcon = null) {
+  appModalTitle.innerHTML = titleIcon
+    ? `<span class="inline-icon-text">${icon(titleIcon, { size: 19, className: "icon-primary" })}<span>${escapeHtml(title)}</span></span>`
+    : escapeHtml(title);
   appModalBody.innerHTML = bodyHtml;
   appModal.classList.add("open");
 }
@@ -536,7 +544,7 @@ loginPinInput.addEventListener("input", () => {
 toggleLoginPinBtn.addEventListener("click", () => {
   const isPwd = loginPinInput.type === "password";
   loginPinInput.type = isPwd ? "text" : "password";
-  toggleLoginPinBtn.textContent = isPwd ? "🙈" : "👁️";
+  toggleLoginPinBtn.innerHTML = isPwd ? icon("eyeOff", { size: 18 }) : icon("eye", { size: 18 });
 });
 
 loginForm.addEventListener("submit", async (e) => {
@@ -817,7 +825,7 @@ function checkDayRolloverAndAutoReveal() {
 function openSelfPinModal() {
   if (!currentUser) return;
   openModal(
-    "🔑 Cambia il tuo PIN",
+    "Cambia il tuo PIN",
     `
       <p class="modal-desc">
         Profilo: <strong>${escapeHtml(currentUser.name)}</strong>. Scegli un nuovo PIN personale a 4 cifre.
@@ -841,7 +849,8 @@ function openSelfPinModal() {
           <button type="submit" class="btn btn-primary">Salva PIN</button>
         </div>
       </form>
-    `
+    `,
+    "key"
   );
 
   const currIn = document.getElementById("spCurrent");
@@ -1159,7 +1168,7 @@ function buildGameCardsHtml(gamesList, fieldsMap, idPrefix) {
 
       const inputRowHtml = f.skipped
         ? `<div class="skipped-banner">
-             <span>⏭️ Non giocato (penalità +${settings.skipPenalty})</span>
+             <span class="inline-icon-text">${icon("skip", { size: 15 })} Non giocato (penalità +${settings.skipPenalty})</span>
              <button type="button" class="btn btn-sm" data-action="unskip" data-game-id="${escapeHtml(g.id)}">Inserisci tempo</button>
            </div>`
         : `<div class="time-inputs-row">
@@ -1210,7 +1219,7 @@ function buildGameCardsHtml(gamesList, fieldsMap, idPrefix) {
         <div class="${cardClasses}" id="${idPrefix}_card_${escapeHtml(g.id)}">
           <div class="game-entry-top">
             <div class="game-entry-title">
-              <div class="game-emoji" aria-hidden="true">${escapeHtml(g.icon)}</div>
+              <div class="game-emoji" aria-hidden="true">${gameIcon(g, 20)}</div>
               <div>
                 <div class="game-entry-name">${escapeHtml(g.label)}</div>
                 <div class="game-entry-preview ${isInvalid ? "error" : ""}" id="${idPrefix}_prev_${escapeHtml(g.id)}">
@@ -1224,7 +1233,7 @@ function buildGameCardsHtml(gamesList, fieldsMap, idPrefix) {
               data-action="toggle-skip"
               data-game-id="${escapeHtml(g.id)}"
               aria-pressed="${f.skipped}"
-            >${f.skipped ? "⏭️ Saltato" : "Non giocato"}</button>
+            >${f.skipped ? `<span class="inline-icon-text">${icon("skip", { size: 13 })} Saltato</span>` : "Non giocato"}</button>
           </div>
           ${inputRowHtml}
         </div>
@@ -1289,11 +1298,11 @@ function renderEntryView() {
   const savedTimeStr = formatSubmissionTimeHHMM(mySub?.updatedAt);
 
   const statusPillHtml = alreadySubmitted
-    ? `<span class="status-pill success">✅ Consegnato${savedTimeStr ? ` (${savedTimeStr})` : ""}</span>`
-    : `<span class="status-pill warning">⏳ Da inviare</span>`;
+    ? `<span class="status-pill success">${icon("checkCircle", { size: 14 })} Consegnato${savedTimeStr ? ` (${savedTimeStr})` : ""}</span>`
+    : `<span class="status-pill warning">${icon("clock", { size: 14 })} Da inviare</span>`;
 
   const pausedNoticeHtml = currentUser.paused
-    ? `<div class="alert-banner info">🏖️ Il tuo profilo risulta <strong>in pausa</strong>. Se salvi i tempi di oggi rientrerai comunque in classifica!</div>`
+    ? `<div class="alert-banner info"><span class="inline-icon-text">${icon("pause", { size: 15 })} Il tuo profilo risulta <strong>in pausa</strong>. Se salvi i tempi di oggi rientrerai comunque in classifica!</span></div>`
     : "";
 
   mainContent.innerHTML = `
@@ -1303,7 +1312,7 @@ function renderEntryView() {
       <div class="entry-hero">
         <div>
           <h2>I tuoi tempi di oggi</h2>
-          <div class="entry-hero-date">📅 ${escapeHtml(formatDateIT(todayISO, { long: true }))}</div>
+          <div class="entry-hero-date inline-icon-text">${icon("calendar", { size: 14 })} ${escapeHtml(formatDateIT(todayISO, { long: true }))}</div>
         </div>
         ${statusPillHtml}
       </div>
@@ -1320,7 +1329,7 @@ function renderEntryView() {
         ● Hai modifiche non ancora salvate
       </div>
       <button type="button" id="saveMyTimesBtn" class="btn btn-primary btn-lg btn-block">
-        ${alreadySubmitted ? "✏️ Aggiorna i miei tempi" : "💾 Salva i miei tempi"}
+        ${alreadySubmitted ? `${icon("edit", { size: 18 })} Aggiorna i miei tempi` : `${icon("save", { size: 18 })} Salva i miei tempi`}
       </button>
       ${alreadySubmitted
         ? `<button type="button" id="clearMyDayBtn" class="btn btn-sm btn-ghost btn-block">Svuota la mia consegna di oggi</button>`
@@ -1388,7 +1397,9 @@ function renderEntryView() {
       renderEntryView();
     } catch {
       saveBtn.disabled = false;
-      saveBtn.textContent = alreadySubmitted ? "✏️ Aggiorna i miei tempi" : "💾 Salva i miei tempi";
+      saveBtn.innerHTML = alreadySubmitted
+        ? `${icon("edit", { size: 18 })} Aggiorna i miei tempi`
+        : `${icon("save", { size: 18 })} Salva i miei tempi`;
       showToast("Impossibile salvare: controlla connessione o regole Firestore.");
     }
   });
@@ -1428,10 +1439,10 @@ function renderLeaderboardView() {
 
     <div class="segmented" role="tablist" aria-label="Tipo classifica">
       <button type="button" class="segmented-btn ${leaderboardSubView === "daily" ? "active" : ""}" data-lb-sub="daily">
-        📅 Giornata
+        <span class="inline-icon-text">${icon("calendar", { size: 15 })} Giornata</span>
       </button>
       <button type="button" class="segmented-btn ${leaderboardSubView === "general" ? "active" : ""}" data-lb-sub="general">
-        🏆 Generale
+        <span class="inline-icon-text">${icon("trophy", { size: 15 })} Generale</span>
       </button>
     </div>
 
@@ -1480,11 +1491,11 @@ function buildDailyLeaderboardHtml() {
 
   const dateBarHtml = `
     <div class="date-bar">
-      <button type="button" class="date-nav-btn" id="prevDayBtn" aria-label="Giorno precedente">‹</button>
+      <button type="button" class="date-nav-btn" id="prevDayBtn" aria-label="Giorno precedente">${icon("chevronLeft", { size: 18 })}</button>
       <div class="date-center">
         <input type="date" id="datePickerInput" class="date-input-native" value="${selectedDate}" max="${todayISO}" aria-label="Seleziona data" />
       </div>
-      <button type="button" class="date-nav-btn" id="nextDayBtn" aria-label="Giorno successivo" ${isToday ? "disabled" : ""}>›</button>
+      <button type="button" class="date-nav-btn" id="nextDayBtn" aria-label="Giorno successivo" ${isToday ? "disabled" : ""}>${icon("chevronRight", { size: 18 })}</button>
     </div>
     ${recentChipsHtml}
   `;
@@ -1519,11 +1530,11 @@ function buildDailyLeaderboardHtml() {
           });
         }
 
-        let badgeHtml = `<span class="status-pill muted">⏳ In attesa</span>`;
+        let badgeHtml = `<span class="status-pill muted">${icon("clock", { size: 13 })} In attesa</span>`;
         if (hasSubmitted && playedGames > 0) {
-          badgeHtml = `<span class="status-pill success">✅ Consegnato</span>`;
+          badgeHtml = `<span class="status-pill success">${icon("checkCircle", { size: 13 })} Consegnato</span>`;
         } else if (hasSubmitted && playedGames === 0) {
-          badgeHtml = `<span class="status-pill warning">⏭️ Non gioca</span>`;
+          badgeHtml = `<span class="status-pill warning">${icon("skip", { size: 13 })} Non gioca</span>`;
         }
 
         const isMe = c.id === currentUser.id;
@@ -1550,16 +1561,16 @@ function buildDailyLeaderboardHtml() {
     const pct = totalExpected > 0 ? Math.round((deliveredCount / totalExpected) * 100) : 0;
 
     const pausedHtml = pausedOnly.length > 0
-      ? `<div class="note-box">🏖️ <strong>In pausa/ferie:</strong> ${pausedOnly.map((p) => escapeHtml(p.name)).join(", ")}</div>`
+      ? `<div class="note-box"><span class="inline-icon-text">${icon("pause", { size: 14 })} <strong>In pausa/ferie:</strong></span> ${pausedOnly.map((p) => escapeHtml(p.name)).join(", ")}</div>`
       : "";
 
     const autoRevealNoteHtml = settings.autoRevealTime
-      ? `<div class="spoiler-auto-note">🕒 Svelamento automatico alle ${escapeHtml(settings.autoRevealTime)}</div>`
+      ? `<div class="spoiler-auto-note inline-icon-text" style="justify-content:center;width:100%;">${icon("clock", { size: 13 })} Svelamento automatico alle ${escapeHtml(settings.autoRevealTime)}</div>`
       : "";
 
     const adminRevealAllBtnHtml = isAdmin()
       ? `<button type="button" id="revealForAllBtn" class="btn btn-sm btn-block" style="margin-top:8px;">
-           🎉 Svela per tutto l'ufficio
+           ${icon("sparkles", { size: 15 })} Svela per tutto l'ufficio
          </button>`
       : "";
 
@@ -1597,17 +1608,17 @@ function buildDailyLeaderboardHtml() {
   // REVEALED DAILY LEADERBOARD (Today revealed, or any past date)
   const adminRevealToggleHtml = isToday && isAdmin()
     ? (revealedForAll
-        ? `<button type="button" id="hideForAllBtn" class="btn btn-sm">Nascondi per tutti</button>`
-        : `<button type="button" id="revealForAllBtn" class="btn btn-sm">🎉 Svela per tutti</button>`)
+        ? `<button type="button" id="hideForAllBtn" class="btn btn-sm">${icon("eyeOff", { size: 14 })} Nascondi per tutti</button>`
+        : `<button type="button" id="revealForAllBtn" class="btn btn-sm">${icon("sparkles", { size: 14 })} Svela per tutti</button>`)
     : "";
 
   const topToolbarHtml = `
     <div class="reveal-toolbar">
-      <span class="status-pill primary">📆 ${escapeHtml(formatDateIT(selectedDate))}</span>
+      <span class="status-pill primary">${icon("calendar", { size: 13 })} ${escapeHtml(formatDateIT(selectedDate))}</span>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         ${adminRevealToggleHtml}
-        ${isToday ? `<button type="button" id="hideSpoilerBtn" class="btn btn-sm">Nascondi</button>` : ""}
-        ${lb.activeRows.length > 0 ? `<button type="button" id="copyDailyBtn" class="btn btn-sm btn-primary">📋 Copia</button>` : ""}
+        ${isToday ? `<button type="button" id="hideSpoilerBtn" class="btn btn-sm">${icon("eyeOff", { size: 14 })} Nascondi</button>` : ""}
+        ${lb.activeRows.length > 0 ? `<button type="button" id="copyDailyBtn" class="btn btn-sm btn-primary">${icon("copy", { size: 14 })} Copia</button>` : ""}
       </div>
     </div>
   `;
@@ -1617,26 +1628,25 @@ function buildDailyLeaderboardHtml() {
       ${dateBarHtml}
       ${topToolbarHtml}
       <div class="empty-state">
-        <div class="empty-state-icon">📊</div>
+        <div class="empty-state-icon">${icon("barChart", { size: 26 })}</div>
         <h3>Nessun risultato per questa data</h3>
         <p>${isToday ? "Inserisci i tuoi tempi dalla tab in basso per aprire la classifica di oggi." : "Nessun collega ha registrato tempi in questa giornata."}</p>
-        ${isToday ? `<button type="button" id="goToEntryBtn" class="btn btn-primary" style="margin-top:14px;">⏱️ Inserisci i miei tempi</button>` : ""}
+        ${isToday ? `<button type="button" id="goToEntryBtn" class="btn btn-primary" style="margin-top:14px;">${icon("timer", { size: 17 })} Inserisci i miei tempi</button>` : ""}
       </div>
     `;
   }
 
   // Podium Top 3
-  const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
   const podiumHtml = `
     <div class="podium-stack">
       ${lb.activeRows
         .slice(0, 3)
         .map((row) => {
-          const medal = medals[row.position] || "🏅";
           const posClass = row.position <= 3 ? `pos-${row.position}` : "";
+          const medalSvg = row.position === 1 ? icon("trophy", { size: 20 }) : icon("medal", { size: 20 });
           return `
             <div class="podium-card ${posClass}">
-              <div class="podium-medal">${medal}</div>
+              <div class="podium-medal">${medalSvg}</div>
               <div class="podium-info">
                 <div class="podium-name">${row.position}° ${escapeHtml(row.name)}</div>
                 <div class="podium-meta">
@@ -1653,7 +1663,7 @@ function buildDailyLeaderboardHtml() {
 
   // MVP Grid (2 columns, fits 390px cleanly)
   const mvpHtml = `
-    <div class="section-heading"><span>⚡ Migliori tempi per gioco</span></div>
+    <div class="section-heading"><span class="inline-icon-text">${icon("zap", { size: 14, className: "icon-primary" })} Migliori tempi per gioco</span></div>
     <div class="mvp-grid">
       ${lb.dayGames
         .map((g) => {
@@ -1663,7 +1673,7 @@ function buildDailyLeaderboardHtml() {
           return `
             <div class="mvp-card" title="${escapeHtml(winStr)} (${escapeHtml(bestStr)})">
               <div class="mvp-top">
-                <span>${escapeHtml(g.icon)} ${escapeHtml(g.label)}</span>
+                <span class="inline-icon-text">${gameIcon(g, 14)} ${escapeHtml(g.label)}</span>
                 <span class="mvp-time">${escapeHtml(bestStr)}</span>
               </div>
               <div class="mvp-winner">${escapeHtml(winStr)}</div>
@@ -1692,7 +1702,7 @@ function buildDailyLeaderboardHtml() {
           const timeStr = cell.skipped ? "saltato" : formatShortTime(cell.time);
           return `
             <div class="game-breakdown-item ${cell.skipped ? "skipped" : ""}">
-              <span class="gb-name">${escapeHtml(g.icon)} ${escapeHtml(g.label)}</span>
+              <span class="gb-name inline-icon-text">${gameIcon(g, 14)} ${escapeHtml(g.label)}</span>
               <span class="gb-val">
                 <span class="gb-rank">${rankStr}</span>
                 <span class="gb-time">${escapeHtml(timeStr)}</span>
@@ -1709,12 +1719,12 @@ function buildDailyLeaderboardHtml() {
               <span class="${posClass}">${row.position}°</span>
               <div style="min-width:0">
                 <div class="person-name">${escapeHtml(row.name)}${isMe ? " (Tu)" : ""}</div>
-                <div class="person-sub">⏱️ ${formatShortTime(row.totalTime)} · ${row.playedCount}/${row.totalGames} giochi</div>
+                <div class="person-sub inline-icon-text">${icon("clock", { size: 12 })} ${formatShortTime(row.totalTime)} · ${row.playedCount}/${row.totalGames} giochi · ${row.points} pt</div>
               </div>
             </div>
             <div class="rank-card-metrics">
-              <span class="rank-pill-main" title="Totale Rango">${row.totalRank}</span>
-              <span class="rank-chevron" aria-hidden="true">▼</span>
+              <span class="rank-pill-main" title="Somma dei piazzamenti nei giochi (più basso è meglio)"><span class="rank-pill-prefix">Rango</span>${row.totalRank}</span>
+              <span class="rank-chevron" aria-hidden="true">${icon("chevronDown", { size: 16 })}</span>
             </div>
           </button>
           <div class="rank-card-detail">
@@ -1736,7 +1746,7 @@ function buildDailyLeaderboardHtml() {
     notes.push(`<strong>In pausa/ferie:</strong> ${lb.pausedNames.map(escapeHtml).join(", ")}`);
   }
   notes.push(
-    `ℹ️ Vince il <strong>Totale Rango</strong> più basso. Penalità gioco saltato: <strong>Attivi + ${lb.skipPenaltyExtra}</strong> (${lb.penaltyRankValue}° su ${lb.activeRows.length} attivi).`
+    `<span class="inline-icon-text">${icon("info", { size: 14 })}</span> Vince il <strong>Totale Rango</strong> più basso (somma dei piazzamenti nei singoli giochi). Penalità gioco saltato: <strong>Attivi + ${lb.skipPenaltyExtra}</strong> (${lb.penaltyRankValue}° su ${lb.activeRows.length} attivi).`
   );
 
   return `
@@ -1940,17 +1950,17 @@ function buildGeneralLeaderboardHtml() {
 
   const monthNavHtml = generalFilter === "month"
     ? `<div class="month-nav-bar">
-         <button type="button" id="prevMonthBtn" class="date-nav-btn" style="height:40px;" aria-label="Mese precedente" ${monthIdx >= monthChoices.length - 1 ? "disabled" : ""}>‹</button>
+         <button type="button" id="prevMonthBtn" class="date-nav-btn" style="height:40px;" aria-label="Mese precedente" ${monthIdx >= monthChoices.length - 1 ? "disabled" : ""}>${icon("chevronLeft", { size: 17 })}</button>
          <div class="month-select-wrap">
            <span class="month-select-label">${escapeHtml(formatMonthIT(selectedMonthKey))}</span>
-           <span class="month-select-caret" aria-hidden="true">▾</span>
+           <span class="month-select-caret" aria-hidden="true">${icon("chevronDown", { size: 15 })}</span>
            <select id="monthSelectInput" class="month-nav-select" aria-label="Seleziona mese">
              ${monthChoices
                .map((m) => `<option value="${m}" ${m === selectedMonthKey ? "selected" : ""}>${escapeHtml(formatMonthIT(m))}</option>`)
                .join("")}
            </select>
          </div>
-         <button type="button" id="nextMonthBtn" class="date-nav-btn" style="height:40px;" aria-label="Mese successivo" ${monthIdx <= 0 ? "disabled" : ""}>›</button>
+         <button type="button" id="nextMonthBtn" class="date-nav-btn" style="height:40px;" aria-label="Mese successivo" ${monthIdx <= 0 ? "disabled" : ""}>${icon("chevronRight", { size: 17 })}</button>
        </div>`
     : "";
 
@@ -1966,7 +1976,7 @@ function buildGeneralLeaderboardHtml() {
             data-gen-mode="${opt.value}"
             aria-pressed="${isActive}"
             title="${escapeHtml(opt.title)}"
-          >${escapeHtml(opt.shortLabel)}${isDefault ? " ★" : ""}</button>
+          >${escapeHtml(opt.shortLabel)}${isDefault ? ` ${icon("star", { size: 11 })}` : ""}</button>
         `;
       }).join("")}
     </div>
@@ -1975,7 +1985,7 @@ function buildGeneralLeaderboardHtml() {
   const hofHtml = hallOfFame.length > 0
     ? `
       <div class="section-heading">
-        <span>🏅 Albo d'Oro mensile</span>
+        <span class="inline-icon-text">${icon("medal", { size: 14, className: "icon-gold" })} Albo d'Oro mensile</span>
       </div>
       <div class="hof-list">
         ${hallOfFame
@@ -1989,12 +1999,12 @@ function buildGeneralLeaderboardHtml() {
                     <span>${escapeHtml(m.label)}</span>
                     ${m.isCurrentMonth ? `<span class="status-pill primary" style="padding:1px 7px;font-size:0.68rem;">In corso</span>` : ""}
                   </div>
-                  <div class="hof-champ">🥇 ${champNames}</div>
+                  <div class="hof-champ inline-icon-text">${icon("trophy", { size: 15, className: "icon-gold" })} ${champNames}</div>
                   <div class="person-sub">${m.daysCount} ${m.daysCount === 1 ? "giornata" : "giornate"} · ${m.participantCount} partecipanti</div>
                 </div>
                 <div class="rank-card-metrics">
                   <span class="rank-pill-main">${escapeHtml(champScore)}</span>
-                  <span class="rank-chevron" aria-hidden="true">›</span>
+                  <span class="rank-chevron" aria-hidden="true">${icon("chevronRight", { size: 16 })}</span>
                 </div>
               </button>
             `;
@@ -2011,7 +2021,7 @@ function buildGeneralLeaderboardHtml() {
       ${modeSelectorHtml}
       ${spoilerNoteHtml}
       <div class="empty-state">
-        <div class="empty-state-icon">🏆</div>
+        <div class="empty-state-icon">${icon("trophy", { size: 26 })}</div>
         <h3>Nessuna giornata nel periodo</h3>
         <p>${excludeToday ? "Svela la classifica di oggi oppure attendi il completamento di altre giornate." : "Appena i colleghi inseriscono i tempi, la classifica generale si aggiornerà automaticamente."}</p>
       </div>
@@ -2042,16 +2052,16 @@ function buildGeneralLeaderboardHtml() {
             <div style="min-width:0">
               <div class="person-name">${escapeHtml(s.name)}${isMe ? " (Tu)" : ""}</div>
               <div class="rank-card-substats">
-                <span>🥇 ${s.wins} vitt.</span>
-                <span>🏅 ${s.podiums} podi</span>
-                <span>📅 ${s.daysPlayed}/${meta.totalDays} gg${dropTag}</span>
-                <span>📊 media ${s.avgRank.toFixed(1)}</span>
+                <span class="inline-icon-text">${icon("trophy", { size: 12, className: "icon-gold" })} ${s.wins} vitt.</span>
+                <span class="inline-icon-text">${icon("medal", { size: 12 })} ${s.podiums} podi</span>
+                <span class="inline-icon-text">${icon("calendar", { size: 12 })} ${s.daysPlayed}/${meta.totalDays} gg${dropTag}</span>
+                <span class="inline-icon-text">${icon("barChart", { size: 12 })} media ${s.avgRank.toFixed(1)}</span>
               </div>
             </div>
           </div>
           <div class="rank-card-metrics">
             <span class="rank-pill-main">${escapeHtml(s.scoreLabel)}</span>
-            <span class="rank-chevron" aria-hidden="true">›</span>
+            <span class="rank-chevron" aria-hidden="true">${icon("chevronRight", { size: 16 })}</span>
           </div>
         </button>
       </div>
@@ -2076,14 +2086,15 @@ function buildGeneralLeaderboardHtml() {
   const dailyScaleName = dailyScaleOpt ? dailyScaleOpt.shortLabel : "Normalizzata 10–100";
 
   let formulaNoteHtml = "";
+  const infoPrefix = `<span class="inline-icon-text">${icon("info", { size: 14 })}</span>`;
   if (activeMode === "drop_worst") {
     formulaNoteHtml = meta.dropsAllowed > 0
-      ? `ℹ️ <strong>Sistema Scarti (80%)</strong>: contano i migliori <strong>${meta.countedDays} giorni su ${meta.totalDays}</strong> (fino a <strong>${meta.dropsAllowed}</strong> ${meta.dropsAllowed === 1 ? "assenza o giornata storta scartata" : "assenze o giornate storte scartate"} gratis). Punti di giornata: <strong>${escapeHtml(dailyScaleName)}</strong>. Tocca un collega per le statistiche.`
-      : `ℹ️ <strong>Sistema Scarti (80%)</strong>: con ${meta.totalDays} ${meta.totalDays === 1 ? "giornata" : "giornate"} valgono tutti i giorni; lo scarto si attiva dalla 3ª giornata. Punti di giornata: <strong>${escapeHtml(dailyScaleName)}</strong>.`;
+      ? `${infoPrefix} <strong>Sistema Scarti (80%)</strong>: contano i migliori <strong>${meta.countedDays} giorni su ${meta.totalDays}</strong> (fino a <strong>${meta.dropsAllowed}</strong> ${meta.dropsAllowed === 1 ? "assenza o giornata storta scartata" : "assenze o giornate storte scartate"} gratis). Punti di giornata: <strong>${escapeHtml(dailyScaleName)}</strong>. Tocca un collega per le statistiche.`
+      : `${infoPrefix} <strong>Sistema Scarti (80%)</strong>: con ${meta.totalDays} ${meta.totalDays === 1 ? "giornata" : "giornate"} valgono tutti i giorni; lo scarto si attiva dalla 3ª giornata. Punti di giornata: <strong>${escapeHtml(dailyScaleName)}</strong>.`;
   } else if (activeMode === "average_threshold") {
-    formulaNoteHtml = `ℹ️ <strong>Media Punti (soglia 60%)</strong>: media punti per giornata giocata (scala: <strong>${escapeHtml(dailyScaleName)}</strong>). Servono almeno <strong>${meta.minDaysRequired} presenze su ${meta.totalDays}</strong> per entrare in classifica.`;
+    formulaNoteHtml = `${infoPrefix} <strong>Media Punti (soglia 60%)</strong>: media punti per giornata giocata (scala: <strong>${escapeHtml(dailyScaleName)}</strong>). Servono almeno <strong>${meta.minDaysRequired} presenze su ${meta.totalDays}</strong> per entrare in classifica.`;
   } else {
-    formulaNoteHtml = `ℹ️ <strong>Somma Classica</strong>: somma tutti i punti giornalieri (scala: <strong>${escapeHtml(dailyScaleName)}</strong>). Tocca un collega per le statistiche.`;
+    formulaNoteHtml = `${infoPrefix} <strong>Somma Classica</strong>: somma tutti i punti giornalieri (scala: <strong>${escapeHtml(dailyScaleName)}</strong>). Tocca un collega per le statistiche.`;
   }
 
   return `
@@ -2092,8 +2103,8 @@ function buildGeneralLeaderboardHtml() {
     ${modeSelectorHtml}
     ${spoilerNoteHtml}
     <div class="reveal-toolbar">
-      <span class="status-pill muted">📅 ${includedDays.length} ${includedDays.length === 1 ? "giornata inclusa" : "giornate incluse"}</span>
-      <button type="button" id="copyGeneralBtn" class="btn btn-sm btn-primary">📋 Copia</button>
+      <span class="status-pill muted">${icon("calendar", { size: 13 })} ${includedDays.length} ${includedDays.length === 1 ? "giornata inclusa" : "giornate incluse"}</span>
+      <button type="button" id="copyGeneralBtn" class="btn btn-sm btn-primary">${icon("copy", { size: 14 })} Copia</button>
     </div>
     ${standings.length > 0
       ? `<div class="rank-cards-list">${cardsHtml}</div>`
@@ -2149,18 +2160,18 @@ function openPlayerStatsModal(playerId) {
   const highlightsHtml = stats.strongestGame
     ? `<div class="stats-highlights">
          <div class="stats-highlight-box best">
-           <div class="stats-kpi-label">💪 Gioco forte</div>
-           <div style="font-weight:800;font-size:0.94rem;">${escapeHtml(stats.strongestGame.icon)} ${escapeHtml(stats.strongestGame.label)}</div>
+           <div class="stats-kpi-label inline-icon-text">${icon("award", { size: 13, className: "icon-success" })} Gioco forte</div>
+           <div style="font-weight:800;font-size:0.94rem;" class="inline-icon-text">${gameIcon(stats.strongestGame, 15)} ${escapeHtml(stats.strongestGame.label)}</div>
            <div class="stats-kpi-sub">Media ${stats.strongestGame.avgRank.toFixed(1).replace(".", ",")}° posto</div>
          </div>
          ${stats.weakestGame
            ? `<div class="stats-highlight-box worst">
-                <div class="stats-kpi-label">🎯 Da migliorare</div>
-                <div style="font-weight:800;font-size:0.94rem;">${escapeHtml(stats.weakestGame.icon)} ${escapeHtml(stats.weakestGame.label)}</div>
+                <div class="stats-kpi-label inline-icon-text">${icon("target", { size: 13, className: "icon-warning" })} Da migliorare</div>
+                <div style="font-weight:800;font-size:0.94rem;" class="inline-icon-text">${gameIcon(stats.weakestGame, 15)} ${escapeHtml(stats.weakestGame.label)}</div>
                 <div class="stats-kpi-sub">Media ${stats.weakestGame.avgRank.toFixed(1).replace(".", ",")}° posto</div>
               </div>`
            : `<div class="stats-highlight-box">
-                <div class="stats-kpi-label">🎯 Giochi analizzati</div>
+                <div class="stats-kpi-label inline-icon-text">${icon("target", { size: 13 })} Giochi analizzati</div>
                 <div style="font-weight:800;font-size:0.94rem;">${stats.gameStats.length}</div>
                 <div class="stats-kpi-sub">Gioca più giochi per il confronto</div>
               </div>`}
@@ -2175,8 +2186,8 @@ function openPlayerStatsModal(playerId) {
              (g) => `
                <div class="stats-game-row">
                  <div>
-                   <strong>${escapeHtml(g.icon)} ${escapeHtml(g.label)}</strong>
-                   <div class="person-sub">${g.playedCount} ${g.playedCount === 1 ? "partita" : "partite"}${g.winsCount > 0 ? ` · 🥇 ${g.winsCount}` : ""}</div>
+                   <strong class="inline-icon-text">${gameIcon(g, 15)} ${escapeHtml(g.label)}</strong>
+                   <div class="person-sub">${g.playedCount} ${g.playedCount === 1 ? "partita" : "partite"}${g.winsCount > 0 ? ` · <span class="inline-icon-text">${icon("trophy", { size: 11, className: "icon-gold" })} ${g.winsCount}</span>` : ""}</div>
                  </div>
                  <span class="status-pill primary">media ${g.avgRank.toFixed(1).replace(".", ",")}°</span>
                </div>
@@ -2187,31 +2198,31 @@ function openPlayerStatsModal(playerId) {
     : `<p class="modal-desc">Nessun gioco completato in questo periodo.</p>`;
 
   openModal(
-    `📊 ${displayName}`,
+    displayName,
     `
       <div style="margin-bottom:12px;">
-        <span class="status-pill muted">📅 ${escapeHtml(periodLabel)}</span>
+        <span class="status-pill muted">${icon("calendar", { size: 13 })} ${escapeHtml(periodLabel)}</span>
         ${row && row.qualified ? `<span class="status-pill primary" style="margin-left:6px;">${row.position}° · ${escapeHtml(row.scoreLabel)}</span>` : ""}
       </div>
 
       <div class="stats-kpi-grid">
         <div class="stats-kpi-card">
-          <div class="stats-kpi-label">🔥 Striscia attiva</div>
+          <div class="stats-kpi-label inline-icon-text">${icon("flame", { size: 13, className: "icon-warning" })} Striscia attiva</div>
           <div class="stats-kpi-val">${stats.currentStreak} ${stats.currentStreak === 1 ? "giorno" : "giorni"}</div>
           <div class="stats-kpi-sub">Migliore: ${stats.bestStreak} gg di fila</div>
         </div>
         <div class="stats-kpi-card">
-          <div class="stats-kpi-label">🏆 Vittorie & Podi</div>
-          <div class="stats-kpi-val">🥇 ${stats.periodWins} · 🏅 ${stats.periodPodiums}</div>
+          <div class="stats-kpi-label inline-icon-text">${icon("trophy", { size: 13, className: "icon-gold" })} Vittorie & Podi</div>
+          <div class="stats-kpi-val inline-icon-text">${icon("trophy", { size: 15, className: "icon-gold" })} ${stats.periodWins} · ${icon("medal", { size: 15 })} ${stats.periodPodiums}</div>
           <div class="stats-kpi-sub">Nel periodo selezionato</div>
         </div>
         <div class="stats-kpi-card">
-          <div class="stats-kpi-label">📅 Presenze</div>
+          <div class="stats-kpi-label inline-icon-text">${icon("calendar", { size: 13, className: "icon-primary" })} Presenze</div>
           <div class="stats-kpi-val">${stats.periodPlayedDays} / ${meta.totalDays}</div>
           <div class="stats-kpi-sub">${meta.totalDays ? Math.round((stats.periodPlayedDays / meta.totalDays) * 100) : 0}% delle giornate</div>
         </div>
         <div class="stats-kpi-card">
-          <div class="stats-kpi-label">📊 Media Rango</div>
+          <div class="stats-kpi-label inline-icon-text">${icon("barChart", { size: 13, className: "icon-primary" })} Media Rango</div>
           <div class="stats-kpi-val">${stats.periodAvgRank.toFixed(1).replace(".", ",")}</div>
           <div class="stats-kpi-sub">Più basso è meglio</div>
         </div>
@@ -2219,7 +2230,8 @@ function openPlayerStatsModal(playerId) {
 
       ${highlightsHtml}
       ${gamesListHtml}
-    `
+    `,
+    "barChart"
   );
 }
 
@@ -2342,8 +2354,8 @@ function renderAdminView() {
     ${renderFirestoreErrorBanner()}
 
     <div class="admin-header-bar">
-      <h2>⚙️ Gestione Admin</h2>
-      <button type="button" id="exitAdminBtn" class="btn btn-sm">← Chiudi</button>
+      <h2 class="inline-icon-text">${icon("settings", { size: 20, className: "icon-primary" })} Gestione Admin</h2>
+      <button type="button" id="exitAdminBtn" class="btn btn-sm">${icon("arrowLeft", { size: 15 })} Chiudi</button>
     </div>
 
     <div class="segmented" role="tablist" aria-label="Sezioni Admin">
@@ -2374,7 +2386,9 @@ function buildAdminColleaguesHtml() {
   const listHtml = settings.colleagues
     .map((c) => {
       const isMe = c.id === currentUser.id;
-      const pinStatus = c.pinHash ? "🔒 Cifrato" : "⚠️ Da cifrare";
+      const pinStatus = c.pinHash
+        ? `<span class="inline-icon-text">${icon("lock", { size: 12 })} Cifrato</span>`
+        : `<span class="inline-icon-text">${icon("alert", { size: 12 })} Da cifrare</span>`;
       return `
         <div class="admin-item-card">
           <div class="admin-item-top">
@@ -2386,7 +2400,7 @@ function buildAdminColleaguesHtml() {
                   ${c.role === "admin" ? `<span class="admin-badge">Admin</span>` : ""}
                 </div>
                 <div class="person-sub">
-                  ${c.paused ? "🏖️ In pausa / ferie" : "Attivo"}
+                  ${c.paused ? `<span class="inline-icon-text">${icon("pause", { size: 12 })} In pausa / ferie</span>` : "Attivo"}
                   ${isMe ? " · Tu" : ""}
                 </div>
               </div>
@@ -2394,12 +2408,12 @@ function buildAdminColleaguesHtml() {
             <span class="pin-chip">${pinStatus}</span>
           </div>
           <div class="admin-item-actions">
-            <button type="button" class="btn btn-sm" data-edit-colleague="${escapeHtml(c.id)}">✏️ Modifica / PIN</button>
+            <button type="button" class="btn btn-sm" data-edit-colleague="${escapeHtml(c.id)}">${icon("edit", { size: 14 })} Modifica / PIN</button>
             <button type="button" class="btn btn-sm" data-pause-colleague="${escapeHtml(c.id)}">
-              ${c.paused ? "▶️ Riattiva" : "🏖️ Pausa"}
+              ${c.paused ? `${icon("play", { size: 14 })} Riattiva` : `${icon("pause", { size: 14 })} Pausa`}
             </button>
             <button type="button" class="btn btn-sm btn-danger" data-delete-colleague="${escapeHtml(c.id)}" ${isMe ? "disabled title='Non puoi eliminare il tuo account'" : ""}>
-              🗑️ Elimina
+              ${icon("trash", { size: 14 })} Elimina
             </button>
           </div>
         </div>
@@ -2409,8 +2423,8 @@ function buildAdminColleaguesHtml() {
 
   return `
     <div class="card card-compact" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <button type="button" id="addColleagueBtn" class="btn btn-sm btn-primary">+ Aggiungi collega</button>
-      <span class="status-pill success">🔒 PIN protetti SHA-256</span>
+      <button type="button" id="addColleagueBtn" class="btn btn-sm btn-primary">${icon("plus", { size: 15 })} Aggiungi collega</button>
+      <span class="status-pill success">${icon("lock", { size: 13 })} PIN protetti SHA-256</span>
     </div>
     <div class="admin-list">${listHtml}</div>
   `;
@@ -2484,7 +2498,7 @@ function openPinShareModal(name, pin) {
   const inviteMsg = `Ciao ${firstName}! Ecco l'app per i giochini LinkedIn dell'ufficio:\n${appUrl}\n\nIl tuo PIN provvisorio è: ${pin}\n(Dopo il primo accesso puoi cambiarlo subito toccando il tuo nome in alto!)`;
 
   openModal(
-    "🔑 PIN salvato e cifrato",
+    "PIN salvato e cifrato",
     `
       <p class="modal-desc">
         Il PIN di <strong>${escapeHtml(name)}</strong> è stato cifrato (SHA-256) e non sarà più leggibile in chiaro. Invialo ora al collega:
@@ -2494,10 +2508,11 @@ function openPinShareModal(name, pin) {
         <div style="font-size:1.75rem;font-weight:800;letter-spacing:0.25em;color:var(--primary);font-variant-numeric:tabular-nums;">${escapeHtml(pin)}</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" id="copyPinInviteBtn" class="btn btn-primary btn-block">📋 Copia messaggio con link e PIN</button>
+        <button type="button" id="copyPinInviteBtn" class="btn btn-primary btn-block">${icon("copy", { size: 15 })} Copia messaggio con link e PIN</button>
         <button type="button" id="closePinShareBtn" class="btn btn-block">Chiudi</button>
       </div>
-    `
+    `,
+    "key"
   );
 
   document.getElementById("copyPinInviteBtn").addEventListener("click", () => {
@@ -2512,7 +2527,7 @@ function openColleagueFormModal(existing) {
   const initialPin = isEdit ? "" : randomPin();
 
   openModal(
-    isEdit ? "✏️ Modifica collega" : "+ Nuovo collega",
+    isEdit ? "Modifica collega" : "Nuovo collega",
     `
       <form id="colleagueForm">
         <div class="form-field">
@@ -2525,7 +2540,7 @@ function openColleagueFormModal(existing) {
           </label>
           <div class="time-custom-row">
             <input id="cfPin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="form-control" value="${escapeHtml(initialPin)}" placeholder="${isEdit ? "Invariato" : "es. 4829"}" ${isEdit ? "" : "required"} />
-            <button type="button" id="cfRandomPinBtn" class="btn btn-sm" style="min-height:48px;white-space:nowrap;">🎲 Casuale</button>
+            <button type="button" id="cfRandomPinBtn" class="btn btn-sm" style="min-height:48px;white-space:nowrap;">${icon("shuffle", { size: 15 })} Casuale</button>
           </div>
         </div>
         <label style="display:flex;align-items:center;gap:10px;font-size:0.9rem;font-weight:600;cursor:pointer;margin-bottom:6px;">
@@ -2538,7 +2553,8 @@ function openColleagueFormModal(existing) {
           <button type="submit" class="btn btn-primary">${isEdit ? "Salva" : "Aggiungi"}</button>
         </div>
       </form>
-    `
+    `,
+    isEdit ? "edit" : "plus"
   );
 
   const nameInput = document.getElementById("cfName");
@@ -2643,10 +2659,10 @@ function buildAdminGamesHtml() {
         <div class="admin-item-card">
           <div class="admin-item-top">
             <div class="person-ident">
-              <div class="game-emoji">${escapeHtml(g.icon)}</div>
+              <div class="game-emoji">${gameIcon(g, 20)}</div>
               <div>
                 <div class="person-name">${escapeHtml(g.label)}</div>
-                <div class="person-sub">${g.active !== false ? "Attivo nella scheda giornaliera" : "⏸️ Disattivato (nascosto oggi)"}</div>
+                <div class="person-sub">${g.active !== false ? "Attivo nella scheda giornaliera" : `<span class="inline-icon-text">${icon("pause", { size: 12 })} Disattivato (nascosto oggi)</span>`}</div>
               </div>
             </div>
             <span class="status-pill ${g.active !== false ? "success" : "muted"}">
@@ -2654,12 +2670,12 @@ function buildAdminGamesHtml() {
             </span>
           </div>
           <div class="admin-item-actions">
-            <button type="button" class="btn btn-sm" data-edit-game="${escapeHtml(g.id)}">✏️ Modifica</button>
+            <button type="button" class="btn btn-sm" data-edit-game="${escapeHtml(g.id)}">${icon("edit", { size: 14 })} Modifica</button>
             <button type="button" class="btn btn-sm" data-toggle-game="${escapeHtml(g.id)}" ${isOnlyActive ? "disabled" : ""}>
-              ${g.active !== false ? "⏸️ Disattiva" : "▶️ Riattiva"}
+              ${g.active !== false ? `${icon("pause", { size: 14 })} Disattiva` : `${icon("play", { size: 14 })} Riattiva`}
             </button>
             <button type="button" class="btn btn-sm btn-danger" data-delete-game="${escapeHtml(g.id)}" ${isOnlyActive ? "disabled" : ""}>
-              🗑️ Elimina
+              ${icon("trash", { size: 14 })} Elimina
             </button>
           </div>
         </div>
@@ -2669,12 +2685,12 @@ function buildAdminGamesHtml() {
 
   return `
     <div class="card card-compact" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <button type="button" id="addGameBtn" class="btn btn-sm btn-primary">+ Aggiungi gioco</button>
+      <button type="button" id="addGameBtn" class="btn btn-sm btn-primary">${icon("plus", { size: 15 })} Aggiungi gioco</button>
       <span class="status-pill muted">${activeCount} attivi / ${settings.games.length} tot.</span>
     </div>
     <div class="admin-list">${listHtml}</div>
     <div class="note-box">
-      ℹ️ Disattivare o eliminare un gioco non cancella i tempi già registrati nei giorni precedenti.
+      <span class="inline-icon-text">${icon("info", { size: 14 })}</span> Disattivare o eliminare un gioco non cancella i tempi già registrati nei giorni precedenti.
     </div>
   `;
 }
@@ -2736,7 +2752,7 @@ function bindAdminGamesEvents() {
 function openGameFormModal(existing) {
   const isEdit = Boolean(existing);
   openModal(
-    isEdit ? "✏️ Modifica gioco" : "+ Nuovo gioco",
+    isEdit ? "Modifica gioco" : "Nuovo gioco",
     `
       <form id="gameForm">
         <div class="form-field">
@@ -2744,7 +2760,7 @@ function openGameFormModal(existing) {
           <input id="gfLabel" type="text" class="form-control" value="${escapeHtml(existing?.label || "")}" maxlength="32" placeholder="es. Pinpoint, Crossclimb..." required />
         </div>
         <div class="form-field">
-          <label class="form-label" for="gfIcon">Icona Emoji</label>
+          <label class="form-label" for="gfIcon">Simbolo per export testuale</label>
           <input id="gfIcon" type="text" class="form-control" value="${escapeHtml(existing?.icon || "🎯")}" maxlength="8" required />
         </div>
         <div id="gfError" class="form-error hidden"></div>
@@ -2753,7 +2769,8 @@ function openGameFormModal(existing) {
           <button type="submit" class="btn btn-primary">${isEdit ? "Salva" : "Aggiungi"}</button>
         </div>
       </form>
-    `
+    `,
+    isEdit ? "edit" : "plus"
   );
 
   const labelInput = document.getElementById("gfLabel");
@@ -2850,10 +2867,10 @@ function buildAdminScoresHtml() {
         </div>
         <div class="entry-save-bar">
           <button type="button" id="adminSaveScoreBtn" class="btn btn-primary btn-lg btn-block">
-            💾 Salva tempi di ${escapeHtml(targetColleague.name)}
+            ${icon("save", { size: 17 })} Salva tempi di ${escapeHtml(targetColleague.name)}
           </button>
           ${sub
-            ? `<button type="button" id="adminRemoveScoreBtn" class="btn btn-sm btn-danger btn-block">🗑️ Rimuovi consegna di ${escapeHtml(targetColleague.name)}</button>`
+            ? `<button type="button" id="adminRemoveScoreBtn" class="btn btn-sm btn-danger btn-block">${icon("trash", { size: 14 })} Rimuovi consegna di ${escapeHtml(targetColleague.name)}</button>`
             : ""}
         </div>
       `
@@ -2866,7 +2883,7 @@ function buildAdminScoresHtml() {
              Elimina tutti i tempi di tutti i colleghi per la data <strong>${adminScoreDate}</strong>.
            </p>
            <button type="button" id="adminDeleteDayBtn" class="btn btn-sm btn-danger btn-block">
-             🗑️ Elimina intera giornata (${adminScoreDate})
+             ${icon("trash", { size: 14 })} Elimina intera giornata (${adminScoreDate})
            </button>
          </div>`
       : ""}
@@ -2990,17 +3007,123 @@ function bindAdminScoresEvents() {
   });
 }
 
+function openRuleInfoModal(topic) {
+  if (topic === "general_scoring") {
+    openModal(
+      "Calcolo Classifica Generale",
+      `
+        <p class="modal-desc">
+          Determina come vengono aggregati i punteggi giornalieri dei colleghi nel periodo selezionato (Ultimi 7 giorni, Mese o Tutto). L'opzione scelta qui diventa quella predefinita (★) per tutti.
+        </p>
+        <div class="info-modal-list">
+          <div class="info-modal-item">
+            <strong>Sistema Scarti — Migliori 80% (consigliato)</strong>
+            <span>Somma solo i migliori ~80% giorni del periodo (es. migliori 4 su 5 in una settimana, migliori 16 su 20 in un mese). Le assenze o le giornate storte vengono scartate gratis; chi gioca sempre può scartare i propri peggiori risultati. Sotto le 3 giornate valgono tutti i giorni.</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>Media Punti (soglia 60%)</strong>
+            <span>Calcola la media punti per giornata giocata (Punti totali ÷ Giornate giocate). Per entrare in classifica serve aver partecipato ad almeno il 60% delle giornate del periodo (es. almeno 3 su 5); chi è sotto compare in fondo come "Fuori classifica".</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>Somma Classica</strong>
+            <span>Somma tutti i punti raccolti nel periodo senza scarti né soglie: ogni singola giornata giocata aggiunge punti al totale.</span>
+          </div>
+        </div>
+      `,
+      "helpCircle"
+    );
+    return;
+  }
+
+  if (topic === "daily_points") {
+    openModal(
+      "Punti assegnati ogni giornata",
+      `
+        <p class="modal-desc">
+          Definisce quanti Punti Lega si ottengono in base alla posizione finale nella classifica giornaliera (calcolata con il Totale Rango). Cambiando scala, tutte le classifiche si ricalcolano all'istante senza perdere i tempi salvati.
+        </p>
+        <div class="info-modal-list">
+          <div class="info-modal-item">
+            <strong>Normalizzata 10–100 (consigliata)</strong>
+            <span>Il 1° prende sempre 100 pt e l'ultimo sempre 10 pt, con gli intermedi distribuiti in modo proporzionale — indipendentemente da quanti colleghi giocano quel giorno. Esempio su 4: 100, 70, 40, 10. Su 10: 100, 90, 80… 10.</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>10–100 + Bonus Podio</strong>
+            <span>Equa tra giorni pieni e giorni vuoti come la 10–100, ma assegna un margine extra al podio (1° sempre 100 pt, ultimo sempre 10 pt). Esempio su 10: 100, 86, 74, 63… 10.</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>Stile Formula 1</strong>
+            <span>Scala fissa indipendente dal numero di partecipanti: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1 pt (minimo 1 pt dal 10° in poi). Premia molto le vittorie.</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>Classica (N − Posizione + 1)</strong>
+            <span>Formula originale del prototipo: vincere in un giorno con 10 colleghi vale 10 pt, vincere con 4 colleghi vale 4 pt.</span>
+          </div>
+        </div>
+      `,
+      "helpCircle"
+    );
+    return;
+  }
+
+  if (topic === "auto_reveal") {
+    openModal(
+      "Svelamento automatico giornaliero",
+      `
+        <p class="modal-desc">
+          Permette di impostare un orario (es. 13:30 dopo pranzo) oltre il quale la classifica della giornata si svela automaticamente su tutti i telefoni senza dover premere il pulsante.
+        </p>
+        <div class="info-modal-list">
+          <div class="info-modal-item">
+            <strong>Manuale (Off)</strong>
+            <span>La classifica resta nascosta finché ciascuno non preme "Svela classifica" oppure finché l'Admin non clicca "Svela per tutto l'ufficio".</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>Orario automatico (es. 13:30)</strong>
+            <span>Prima dell'orario scelto resta attiva la vista consegne; raggiunta l'ora impostata la classifica si apre in automatico (l'Admin può comunque svelarla prima in qualsiasi momento).</span>
+          </div>
+        </div>
+      `,
+      "helpCircle"
+    );
+    return;
+  }
+
+  if (topic === "skip_penalty") {
+    openModal(
+      "Penalità giochi saltati",
+      `
+        <p class="modal-desc">
+          Nella classifica giornaliera vince il <strong>Totale Rango</strong> più basso (somma dei piazzamenti nei 5 giochi). Se un collega gioca oggi ma salta un singolo gioco, riceve un rango di penalità pari a <strong>Attivi oggi + penalità</strong> (sempre peggiore di chi ha completato quel gioco).
+        </p>
+        <div class="info-modal-list">
+          <div class="info-modal-item">
+            <strong>Leggera (+1)</strong>
+            <span>Su 8 colleghi attivi oggi, un gioco saltato vale 9° posto.</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>Bilanciata (+2 · consigliata)</strong>
+            <span>Su 8 colleghi attivi oggi, un gioco saltato vale 10° posto.</span>
+          </div>
+          <div class="info-modal-item">
+            <strong>Severa (+3) / Molto severa (+5)</strong>
+            <span>Su 8 attivi oggi, un gioco saltato vale 11° (+3) o 13° posto (+5).</span>
+          </div>
+        </div>
+      `,
+      "helpCircle"
+    );
+  }
+}
+
 function buildAdminRulesHtml() {
   const activeGeneralMode = sanitizeGeneralScoringMode(settings.generalScoringMode);
   const scoringCardsHtml = GENERAL_SCORING_OPTIONS.map((opt) => {
     const selected = activeGeneralMode === opt.value;
     return `
       <button type="button" class="penalty-card ${selected ? "active" : ""}" data-set-general-mode="${opt.value}" aria-pressed="${selected}">
-        <div>
-          <div style="font-weight:800;font-size:0.94rem;">${escapeHtml(opt.title)}</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(opt.sub)}</div>
-        </div>
-        <span style="font-weight:800;color:var(--primary);font-size:1.1rem;">${selected ? "✓" : ""}</span>
+        <div style="font-weight:700;font-size:0.92rem;">${escapeHtml(opt.title)}</div>
+        <span style="color:var(--primary);">${selected ? icon("check", { size: 18 }) : ""}</span>
       </button>
     `;
   }).join("");
@@ -3010,11 +3133,8 @@ function buildAdminRulesHtml() {
     const selected = activeDailyPointsMode === opt.value;
     return `
       <button type="button" class="penalty-card ${selected ? "active" : ""}" data-set-daily-points="${opt.value}" aria-pressed="${selected}">
-        <div>
-          <div style="font-weight:800;font-size:0.94rem;">${escapeHtml(opt.title)}</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(opt.sub)}</div>
-        </div>
-        <span style="font-weight:800;color:var(--primary);font-size:1.1rem;">${selected ? "✓" : ""}</span>
+        <div style="font-weight:700;font-size:0.92rem;">${escapeHtml(opt.title)}</div>
+        <span style="color:var(--primary);">${selected ? icon("check", { size: 18 }) : ""}</span>
       </button>
     `;
   }).join("");
@@ -3023,11 +3143,8 @@ function buildAdminRulesHtml() {
     const selected = sanitizeSkipPenalty(settings.skipPenalty) === opt.value;
     return `
       <button type="button" class="penalty-card ${selected ? "active" : ""}" data-set-penalty="${opt.value}" aria-pressed="${selected}">
-        <div>
-          <div style="font-weight:800;font-size:0.94rem;">${escapeHtml(opt.title)}</div>
-          <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(opt.sub)}</div>
-        </div>
-        <span style="font-weight:800;color:var(--primary);font-size:1.1rem;">${selected ? "✓" : ""}</span>
+        <div style="font-weight:700;font-size:0.92rem;">${escapeHtml(opt.title)}</div>
+        <span style="color:var(--primary);">${selected ? icon("check", { size: 18 }) : ""}</span>
       </button>
     `;
   }).join("");
@@ -3040,28 +3157,31 @@ function buildAdminRulesHtml() {
     { value: "14:00", label: "14:00" }
   ];
 
+  const helpBtn = (topic, label) =>
+    `<button type="button" class="info-help-btn" data-rule-info="${topic}" aria-label="Informazioni su ${escapeHtml(label)}" title="Come funziona">${icon("helpCircle", { size: 17 })}</button>`;
+
   return `
     <div class="card">
-      <h3 style="font-size:1rem;font-weight:800;margin-bottom:4px;">Calcolo Classifica Generale</h3>
-      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
-        Sistema predefinito (★) mostrato a tutti i colleghi nella vista Generale.
-      </p>
+      <div class="setting-card-head">
+        <h3>Calcolo Classifica Generale</h3>
+        ${helpBtn("general_scoring", "Calcolo Classifica Generale")}
+      </div>
       <div class="penalty-grid">${scoringCardsHtml}</div>
     </div>
 
     <div class="card">
-      <h3 style="font-size:1rem;font-weight:800;margin-bottom:4px;">Punti assegnati ogni giornata</h3>
-      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
-        Scegli come convertire la posizione giornaliera in punti lega (si applica subito a tutte le classifiche).
-      </p>
+      <div class="setting-card-head">
+        <h3>Punti assegnati ogni giornata</h3>
+        ${helpBtn("daily_points", "Punti assegnati ogni giornata")}
+      </div>
       <div class="penalty-grid">${dailyPointsCardsHtml}</div>
     </div>
 
     <div class="card">
-      <h3 style="font-size:1rem;font-weight:800;margin-bottom:4px;">Svelamento automatico giornaliero</h3>
-      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
-        Orario dopo il quale la classifica di oggi si svela da sola su tutti i telefoni (puoi comunque svelarla prima con "Svela per tutti").
-      </p>
+      <div class="setting-card-head">
+        <h3>Svelamento automatico giornaliero</h3>
+        ${helpBtn("auto_reveal", "Svelamento automatico giornaliero")}
+      </div>
       <div class="time-preset-row">
         ${autoPresets
           .map(
@@ -3077,27 +3197,32 @@ function buildAdminRulesHtml() {
     </div>
 
     <div class="card">
-      <h3 style="font-size:1rem;font-weight:800;margin-bottom:4px;">Penalità giochi saltati</h3>
-      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
-        Rango assegnato d'ufficio a chi gioca oggi ma salta un singolo gioco.
-      </p>
+      <div class="setting-card-head">
+        <h3>Penalità giochi saltati</h3>
+        ${helpBtn("skip_penalty", "Penalità giochi saltati")}
+      </div>
       <div class="penalty-grid">${penaltyCardsHtml}</div>
     </div>
 
     <div class="card">
-      <h3 style="font-size:1rem;font-weight:800;margin-bottom:4px;">Strumenti Admin</h3>
-      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
-        I PIN sono cifrati (SHA-256): per reimpostare il PIN di un collega usa <strong>Colleghi → Modifica / PIN</strong>.
-      </p>
+      <div class="setting-card-head">
+        <h3>Strumenti Admin</h3>
+      </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" id="copyInviteBtn" class="btn btn-block">🔗 Copia link di invito</button>
-        <button type="button" id="exportBackupBtn" class="btn btn-primary btn-block">⬇️ Esporta Backup JSON</button>
+        <button type="button" id="copyInviteBtn" class="btn btn-block">${icon("link", { size: 16 })} Copia link di invito</button>
+        <button type="button" id="exportBackupBtn" class="btn btn-primary btn-block">${icon("download", { size: 16 })} Esporta Backup JSON</button>
       </div>
     </div>
   `;
 }
 
 function bindAdminRulesEvents() {
+  mainContent.querySelectorAll("[data-rule-info]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openRuleInfoModal(btn.getAttribute("data-rule-info"));
+    });
+  });
+
   mainContent.querySelectorAll("[data-set-general-mode]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const mode = sanitizeGeneralScoringMode(btn.getAttribute("data-set-general-mode"));
@@ -3199,7 +3324,7 @@ function openConfirmModal({ title, desc, confirmLabel = "Conferma", danger = fal
 
 function openProtectedDeleteModal({ title, itemName, warning, onConfirm }) {
   openModal(
-    `⚠️ ${title}`,
+    title,
     `
       <p class="modal-desc">${escapeHtml(warning)}</p>
       <div class="form-field">
@@ -3212,7 +3337,8 @@ function openProtectedDeleteModal({ title, itemName, warning, onConfirm }) {
         <button type="button" id="pdCancelBtn" class="btn">Annulla</button>
         <button type="button" id="pdConfirmBtn" class="btn btn-danger-solid" disabled>Elimina</button>
       </div>
-    `
+    `,
+    "alert"
   );
 
   const input = document.getElementById("pdInput");
