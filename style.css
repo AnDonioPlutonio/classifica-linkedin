@@ -808,19 +808,47 @@ body {
   font-weight: 700;
 }
 
+.game-entry-action {
+  flex-shrink: 0;
+}
+
+.game-played-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(4, 108, 78, 0.24);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .game-played-badge {
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
 .skip-toggle-btn {
-  min-height: 36px;
-  padding: 6px 11px;
+  min-height: 32px;
+  padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--surface-alt);
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
+  white-space: nowrap;
   transition: all 0.14s ease;
+}
+
+.skip-toggle-btn:hover {
+  border-color: var(--warning);
+  color: var(--warning);
 }
 
 .skip-toggle-btn.active {
@@ -1974,6 +2002,56 @@ body {
   background: var(--primary-soft);
   color: var(--primary);
   margin-bottom: 10px;
+}
+
+/* SVG Game Icon Picker in Admin Modal */
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (min-width: 440px) {
+  .icon-picker-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.icon-picker-tile {
+  padding: 8px 4px 6px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.icon-picker-tile:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.icon-picker-tile.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.icon-picker-label {
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.1;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (min-width: 520px) {

@@ -50,7 +50,13 @@ import {
   computePlayerProfileStats
 } from "./scoring.js";
 
-import { icon, gameIcon } from "./icons.js";
+import {
+  icon,
+  gameIcon,
+  GAME_ICON_CATALOG,
+  inferGameIconKeyByName,
+  resolveGameIconKey
+} from "./icons.js";
 
 // =========================================================================
 // 1. Firebase Initialization
@@ -321,12 +327,18 @@ function sanitizeSettingsData(raw) {
   const games = Array.isArray(raw.games) && raw.games.length > 0
     ? raw.games
         .filter((g) => g && typeof g.label === "string" && g.label.trim())
-        .map((g, idx) => ({
-          id: String(g.id || `g_${idx}`),
-          label: g.label.trim(),
-          icon: String(g.icon || "🎮").trim() || "🎮",
-          active: g.active !== false
-        }))
+        .map((g, idx) => {
+          const item = {
+            id: String(g.id || `g_${idx}`),
+            label: g.label.trim(),
+            icon: String(g.icon || "🎮").trim() || "🎮",
+            active: g.active !== false
+          };
+          if (typeof g.iconKey === "string" && g.iconKey.trim()) {
+            item.iconKey = g.iconKey.trim();
+          }
+          return item;
+        })
     : fallback.games;
 
   const colleagues = sortColleaguesBySurname(
@@ -1148,6 +1160,38 @@ function formatSubmissionTimeHHMM(isoStr) {
   return dt.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 }
 
+function renderGameCardActionSlot(gameId, gameLabel, { skipped, hasTime }) {
+  if (skipped) {
+    return `
+      <button
+        type="button"
+        class="skip-toggle-btn active"
+        data-action="toggle-skip"
+        data-game-id="${escapeHtml(gameId)}"
+        aria-pressed="true"
+        title="Annulla stato saltato"
+      ><span class="inline-icon-text">${icon("skip", { size: 13 })} Saltato</span></button>
+    `;
+  }
+  if (hasTime) {
+    return `
+      <span class="game-played-badge" title="Tempo inserito (usa × per svuotare)">
+        <span class="inline-icon-text">${icon("checkCircle", { size: 13 })} Giocato</span>
+      </span>
+    `;
+  }
+  return `
+    <button
+      type="button"
+      class="skip-toggle-btn"
+      data-action="toggle-skip"
+      data-game-id="${escapeHtml(gameId)}"
+      aria-pressed="false"
+      title="Segna ${escapeHtml(gameLabel || "gioco")} come non giocato"
+    ><span class="inline-icon-text">${icon("skip", { size: 13 })} Salta</span></button>
+  `;
+}
+
 function buildGameCardsHtml(gamesList, fieldsMap, idPrefix) {
   return gamesList
     .map((g) => {
@@ -1216,7 +1260,7 @@ function buildGameCardsHtml(gamesList, fieldsMap, idPrefix) {
            </div>`;
 
       return `
-        <div class="${cardClasses}" id="${idPrefix}_card_${escapeHtml(g.id)}">
+        <div class="${cardClasses}" id="${idPrefix}_card_${escapeHtml(g.id)}" data-game-label="${escapeHtml(g.label)}">
           <div class="game-entry-top">
             <div class="game-entry-title">
               <div class="game-emoji" aria-hidden="true">${gameIcon(g, 20)}</div>
@@ -1227,13 +1271,9 @@ function buildGameCardsHtml(gamesList, fieldsMap, idPrefix) {
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              class="skip-toggle-btn ${f.skipped ? "active" : ""}"
-              data-action="toggle-skip"
-              data-game-id="${escapeHtml(g.id)}"
-              aria-pressed="${f.skipped}"
-            >${f.skipped ? `<span class="inline-icon-text">${icon("skip", { size: 13 })} Saltato</span>` : "Non giocato"}</button>
+            <div class="game-entry-action" id="${idPrefix}_action_${escapeHtml(g.id)}">
+              ${renderGameCardActionSlot(g.id, g.label, { skipped: Boolean(f.skipped), hasTime })}
+            </div>
           </div>
           ${inputRowHtml}
         </div>
@@ -1245,6 +1285,7 @@ function buildGameCardsHtml(gamesList, fieldsMap, idPrefix) {
 function updateSingleGameCardPreview(idPrefix, gameId, fieldObj) {
   const card = document.getElementById(`${idPrefix}_card_${gameId}`);
   const prev = document.getElementById(`${idPrefix}_prev_${gameId}`);
+  const actionSlot = document.getElementById(`${idPrefix}_action_${gameId}`);
   if (!card || !prev) return;
 
   const parsed = fieldObj.skipped
@@ -1262,6 +1303,14 @@ function updateSingleGameCardPreview(idPrefix, gameId, fieldObj) {
   else if (isInvalid) prev.textContent = parsed.error;
   else if (hasTime) prev.textContent = `Tempo: ${formatLongTime(parsed.seconds)}`;
   else prev.textContent = "Inserisci minuti e/o secondi";
+
+  if (actionSlot) {
+    const gameLabel = card.getAttribute("data-game-label") || "";
+    actionSlot.innerHTML = renderGameCardActionSlot(gameId, gameLabel, {
+      skipped: Boolean(fieldObj.skipped),
+      hasTime
+    });
+  }
 }
 
 function collectAndValidateDraft(gamesList, fieldsMap) {
@@ -1355,24 +1404,27 @@ function renderEntryView() {
     });
   });
 
-  cardsWrap.querySelectorAll("[data-action]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const action = btn.getAttribute("data-action");
-      const gid = btn.getAttribute("data-game-id");
-      if (!entryDraft.fields[gid]) entryDraft.fields[gid] = { min: "", sec: "", skipped: false };
+  cardsWrap.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn || !cardsWrap.contains(btn)) return;
+    const action = btn.getAttribute("data-action");
+    const gid = btn.getAttribute("data-game-id");
+    if (!gid) return;
+    if (!entryDraft.fields[gid]) entryDraft.fields[gid] = { min: "", sec: "", skipped: false };
 
-      if (action === "toggle-skip") {
-        entryDraft.fields[gid].skipped = !entryDraft.fields[gid].skipped;
-      } else if (action === "unskip") {
-        entryDraft.fields[gid].skipped = false;
-      } else if (action === "clear") {
-        entryDraft.fields[gid].min = "";
-        entryDraft.fields[gid].sec = "";
-        entryDraft.fields[gid].skipped = false;
-      }
-      entryDraft.dirty = true;
-      renderEntryView();
-    });
+    if (action === "toggle-skip") {
+      entryDraft.fields[gid].skipped = !entryDraft.fields[gid].skipped;
+    } else if (action === "unskip") {
+      entryDraft.fields[gid].skipped = false;
+    } else if (action === "clear") {
+      entryDraft.fields[gid].min = "";
+      entryDraft.fields[gid].sec = "";
+      entryDraft.fields[gid].skipped = false;
+    } else {
+      return;
+    }
+    entryDraft.dirty = true;
+    renderEntryView();
   });
 
   const saveBtn = document.getElementById("saveMyTimesBtn");
@@ -1383,7 +1435,7 @@ function renderEntryView() {
       return;
     }
     if (check.validCount === 0 && check.skippedCount === 0) {
-      showToast("Inserisci almeno un tempo o segna un gioco come Non giocato.");
+      showToast("Inserisci almeno un tempo o segna un gioco come saltato.");
       return;
     }
 
@@ -2751,17 +2803,58 @@ function bindAdminGamesEvents() {
 
 function openGameFormModal(existing) {
   const isEdit = Boolean(existing);
+  let selectedIconKey = isEdit ? resolveGameIconKey(existing) : "gameDefault";
+  let userPickedIconManually = isEdit;
+
+  const existingLabelsLower = new Set(settings.games.map((g) => g.label.toLowerCase()));
+  const presetGames = !isEdit
+    ? GAME_ICON_CATALOG.filter(
+        (item) => item.key !== "gameDefault" && !existingLabelsLower.has(item.label.toLowerCase())
+      )
+    : [];
+
+  const presetsHtml = presetGames.length > 0
+    ? `<div class="form-field">
+         <label class="form-label">Aggiunta rapida (giochi LinkedIn pronti)</label>
+         <div class="time-preset-row" style="margin-bottom:0;">
+           ${presetGames
+             .map(
+               (p) =>
+                 `<button type="button" class="date-chip inline-icon-text" data-preset-game="${escapeHtml(p.label)}" data-preset-key="${escapeHtml(p.key)}">${icon(p.key, { size: 13 })} ${escapeHtml(p.label)}</button>`
+             )
+             .join("")}
+         </div>
+       </div>`
+    : "";
+
+  const pickerTilesHtml = GAME_ICON_CATALOG.map((item) => {
+    const active = item.key === selectedIconKey;
+    return `
+      <button
+        type="button"
+        class="icon-picker-tile ${active ? "active" : ""}"
+        data-pick-icon-key="${escapeHtml(item.key)}"
+        aria-pressed="${active}"
+        title="${escapeHtml(item.label)}"
+      >
+        ${icon(item.key, { size: 20 })}
+        <span class="icon-picker-label">${escapeHtml(item.label)}</span>
+      </button>
+    `;
+  }).join("");
+
   openModal(
     isEdit ? "Modifica gioco" : "Nuovo gioco",
     `
       <form id="gameForm">
+        ${presetsHtml}
         <div class="form-field">
           <label class="form-label" for="gfLabel">Nome del gioco</label>
-          <input id="gfLabel" type="text" class="form-control" value="${escapeHtml(existing?.label || "")}" maxlength="32" placeholder="es. Pinpoint, Crossclimb..." required />
+          <input id="gfLabel" type="text" class="form-control" value="${escapeHtml(existing?.label || "")}" maxlength="32" placeholder="es. Wend, Sumbreak, Pinpoint..." required />
         </div>
         <div class="form-field">
-          <label class="form-label" for="gfIcon">Simbolo per export testuale</label>
-          <input id="gfIcon" type="text" class="form-control" value="${escapeHtml(existing?.icon || "🎯")}" maxlength="8" required />
+          <label class="form-label">Icona SVG</label>
+          <div class="icon-picker-grid" id="gfIconPicker">${pickerTilesHtml}</div>
         </div>
         <div id="gfError" class="form-error hidden"></div>
         <div class="modal-actions">
@@ -2774,14 +2867,45 @@ function openGameFormModal(existing) {
   );
 
   const labelInput = document.getElementById("gfLabel");
-  const iconInput = document.getElementById("gfIcon");
+  const pickerEl = document.getElementById("gfIconPicker");
   const errEl = document.getElementById("gfError");
+
+  function highlightIconKey(key) {
+    selectedIconKey = key;
+    pickerEl.querySelectorAll("[data-pick-icon-key]").forEach((tile) => {
+      const isAct = tile.getAttribute("data-pick-icon-key") === key;
+      tile.classList.toggle("active", isAct);
+      tile.setAttribute("aria-pressed", String(isAct));
+    });
+  }
+
+  pickerEl.querySelectorAll("[data-pick-icon-key]").forEach((tile) => {
+    tile.addEventListener("click", () => {
+      userPickedIconManually = true;
+      highlightIconKey(tile.getAttribute("data-pick-icon-key"));
+    });
+  });
+
+  appModalBody.querySelectorAll("[data-preset-game]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      labelInput.value = btn.getAttribute("data-preset-game");
+      userPickedIconManually = false;
+      highlightIconKey(btn.getAttribute("data-preset-key"));
+      errEl.classList.add("hidden");
+    });
+  });
+
+  labelInput.addEventListener("input", () => {
+    errEl.classList.add("hidden");
+    if (!userPickedIconManually) {
+      highlightIconKey(inferGameIconKeyByName(labelInput.value));
+    }
+  });
 
   document.getElementById("gfCancelBtn").addEventListener("click", closeModal);
   document.getElementById("gameForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const label = labelInput.value.trim().replace(/\s+/g, " ");
-    const icon = iconInput.value.trim() || "🎮";
 
     if (!label) {
       errEl.textContent = "Inserisci il nome del gioco.";
@@ -2798,17 +2922,25 @@ function openGameFormModal(existing) {
       return;
     }
 
+    const catalogEntry = GAME_ICON_CATALOG.find((item) => item.key === selectedIconKey);
+    const emojiFallback = catalogEntry ? catalogEntry.emoji : (existing?.icon || "🎮");
+
     let nextGames;
     if (isEdit) {
       nextGames = settings.games.map((g) =>
-        g.id === existing.id ? { ...g, label, icon } : g
+        g.id === existing.id
+          ? { ...g, label, iconKey: selectedIconKey, icon: emojiFallback }
+          : g
       );
     } else {
       const slug = label.replace(/[^a-zA-Z0-9]/g, "") || "Game";
       const id = settings.games.some((g) => g.id === slug)
         ? `${slug}_${Date.now().toString(36).slice(-4)}`
         : slug;
-      nextGames = [...settings.games, { id, label, icon, active: true }];
+      nextGames = [
+        ...settings.games,
+        { id, label, iconKey: selectedIconKey, icon: emojiFallback, active: true }
+      ];
     }
 
     closeModal();
@@ -2925,21 +3057,24 @@ function bindAdminScoresEvents() {
       });
     });
 
-    wrap.querySelectorAll("[data-action]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const action = btn.getAttribute("data-action");
-        const gid = btn.getAttribute("data-game-id");
-        if (!adminScoreDraft.fields[gid]) adminScoreDraft.fields[gid] = { min: "", sec: "", skipped: false };
-        if (action === "toggle-skip") adminScoreDraft.fields[gid].skipped = !adminScoreDraft.fields[gid].skipped;
-        else if (action === "unskip") adminScoreDraft.fields[gid].skipped = false;
-        else if (action === "clear") {
-          adminScoreDraft.fields[gid].min = "";
-          adminScoreDraft.fields[gid].sec = "";
-          adminScoreDraft.fields[gid].skipped = false;
-        }
-        adminScoreDraft.dirty = true;
-        renderAdminView();
-      });
+    wrap.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn || !wrap.contains(btn)) return;
+      const action = btn.getAttribute("data-action");
+      const gid = btn.getAttribute("data-game-id");
+      if (!gid) return;
+      if (!adminScoreDraft.fields[gid]) adminScoreDraft.fields[gid] = { min: "", sec: "", skipped: false };
+      if (action === "toggle-skip") adminScoreDraft.fields[gid].skipped = !adminScoreDraft.fields[gid].skipped;
+      else if (action === "unskip") adminScoreDraft.fields[gid].skipped = false;
+      else if (action === "clear") {
+        adminScoreDraft.fields[gid].min = "";
+        adminScoreDraft.fields[gid].sec = "";
+        adminScoreDraft.fields[gid].skipped = false;
+      } else {
+        return;
+      }
+      adminScoreDraft.dirty = true;
+      renderAdminView();
     });
   }
 
