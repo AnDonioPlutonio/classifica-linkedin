@@ -1,0 +1,7 @@
+# Cartella prototipo locale (non pubblicare su GitHub Pages)
+Prototipo/
+
+# File di sistema / editor
+.DS_Store
+Thumbs.db
+*.log
