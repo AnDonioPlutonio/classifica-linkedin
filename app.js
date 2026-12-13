@@ -606,13 +606,28 @@ logoutBtn.addEventListener("click", () => {
 // 6. Firestore Real-Time Subscriptions & Mutations
 // =========================================================================
 async function saveSettingsToFirestore(nextSettings) {
+  const nextCols = Array.isArray(nextSettings?.colleagues) ? nextSettings.colleagues : [];
+  if (nextCols.length === 0) {
+    console.error("Bloccato salvataggio settings con lista colleghi vuota.");
+    showToast("Operazione bloccata: la lista colleghi non può essere vuota.");
+    return false;
+  }
+  const isOnlyPlaceholderAdmin =
+    nextCols.length === 1 && nextCols[0]?.id === "admin_0" && nextCols[0]?.name === "Admin";
+  const hadRealColleagues =
+    Array.isArray(settings?.colleagues) &&
+    settings.colleagues.some((c) => c?.id && c.id !== "admin_0");
+  if (isOnlyPlaceholderAdmin && hadRealColleagues) {
+    console.error("Bloccata sovrascrittura accidentale di settings/config con Admin di default.");
+    showToast("Salvataggio bloccato per protezione dati.");
+    return false;
+  }
+
   setSyncStatus("syncing", "Salvataggio...");
   try {
     const cleanPayload = {
       ...nextSettings,
-      colleagues: Array.isArray(nextSettings.colleagues)
-        ? nextSettings.colleagues.map(stripLegacyPin)
-        : [],
+      colleagues: nextCols.map(stripLegacyPin),
       updatedAt: new Date().toISOString()
     };
     await setDoc(settingsRef, cleanPayload);
@@ -946,31 +961,19 @@ function startFirestoreListeners() {
     async (snap) => {
       firestoreError = null;
       if (!snap.exists()) {
-        const defaults = createDefaultSettings();
-        const hashedColleagues = await Promise.all(
-          defaults.colleagues.map(async (c) => ({
-            id: c.id,
-            name: c.name,
-            pinHash: await hashPin(c.id, c.pin || "0000"),
-            role: c.role,
-            paused: Boolean(c.paused)
-          }))
-        );
-        const initPayload = { ...defaults, version: 2, colleagues: hashedColleagues };
-        settings = initPayload;
-        settingsLoaded = true;
-        setSyncStatus("syncing", "Inizializzazione...");
-        try {
-          await setDoc(settingsRef, {
-            ...initPayload,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-          });
-          setSyncStatus("live", "Live");
-        } catch (err) {
-          firestoreError = err;
-          setSyncStatus("error", "Errore permessi");
+        // MAI sovrascrivere automaticamente settings/config su Firestore:
+        // uno snapshot vuoto da cache offline (fromCache) azzererebbe la lista colleghi!
+        if (snap.metadata?.fromCache) {
+          setSyncStatus("syncing", "Riconnessione...");
+          return;
         }
+        if (!settingsLoaded) {
+          settings = createDefaultSettings();
+          settingsLoaded = true;
+        }
+        setSyncStatus("error", "Config mancante");
+        await reconcileSessionWithSettings();
+        return;
       } else {
         settings = sanitizeSettingsData(snap.data());
         settingsLoaded = true;
@@ -3510,7 +3513,70 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+const PIN_RESET_NOTICE_STORAGE_KEY = "linkedin_office_notice_pin_reset_20261213";
+const PIN_RESET_NOTICE_UNTIL = "2026-12-21"; // Mostrato per ~1 settimana
+
+function maybeShowPinResetNotice() {
+  if (getTodayISO() > PIN_RESET_NOTICE_UNTIL) return;
+  try {
+    if (localStorage.getItem(PIN_RESET_NOTICE_STORAGE_KEY) === "1") return;
+  } catch {}
+
+  openModal(
+    "Avviso sui PIN di accesso",
+    `
+      <div class="notice-callout">
+        <p>
+          A causa di un piccolo problema tecnico di venerdì 11 dicembre, i PIN salvati sono stati reimpostati.
+          <strong>Tutti i tempi e le classifiche sono rimasti al sicuro!</strong>
+        </p>
+      </div>
+      <div class="notice-steps">
+        <div class="notice-step">
+          <span class="notice-step-num">1</span>
+          <div>Accedi selezionando il tuo nome e usando il PIN provvisorio <code class="notice-pin-code">0000</code>.</div>
+        </div>
+        <div class="notice-step">
+          <span class="notice-step-num">2</span>
+          <div>Una volta dentro, tocca il tuo nome / <strong>PIN</strong> in alto a sinistra per rimettere il tuo PIN personale.</div>
+        </div>
+      </div>
+      <label class="notice-checkbox-row" for="pinResetNoticeDontShow">
+        <input type="checkbox" id="pinResetNoticeDontShow" />
+        <span>Non mostrare più questo avviso</span>
+      </label>
+      <div style="margin-top:14px;">
+        <button type="button" id="pinResetNoticeOkBtn" class="btn btn-primary btn-block">Ho capito</button>
+      </div>
+    `,
+    "info"
+  );
+
+  const checkbox = document.getElementById("pinResetNoticeDontShow");
+  const okBtn = document.getElementById("pinResetNoticeOkBtn");
+
+  const persistIfChecked = () => {
+    if (!checkbox?.checked) return;
+    try {
+      localStorage.setItem(PIN_RESET_NOTICE_STORAGE_KEY, "1");
+    } catch {}
+  };
+
+  checkbox?.addEventListener("change", () => {
+    try {
+      if (checkbox.checked) localStorage.setItem(PIN_RESET_NOTICE_STORAGE_KEY, "1");
+      else localStorage.removeItem(PIN_RESET_NOTICE_STORAGE_KEY);
+    } catch {}
+  });
+
+  okBtn?.addEventListener("click", () => {
+    persistIfChecked();
+    closeModal();
+  });
+}
+
 applyTheme(currentTheme);
 renderLoginColleagueOptions();
 showLoginScreen();
 startFirestoreListeners();
+maybeShowPinResetNotice();
